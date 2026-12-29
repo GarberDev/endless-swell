@@ -1,0 +1,3656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#0a1c28" />
+<title>Endless Swell — Mobile Portrait Surfing</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2327d3c6'/%3E%3Cstop offset='1' stop-color='%230a4566'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M10 42 C20 20 38 18 46 28 C38 26 32 32 38 40 C44 45 52 44 56 42 L56 54 L10 54 Z' fill='%23ffffff' opacity='0.92'/%3E%3C/svg%3E" />
+<meta name="description" content="A relaxing, realistic 2D portrait surfing game featuring 10 world-famous surf breaks and dynamic procedural lighting." />
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: #081520;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    overscroll-behavior: none;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #f4f7f9;
+  }
+
+  #app {
+    position: relative;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  canvas#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  /* Minimalist Safe-Area HUD */
+  .hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 10;
+    transition: opacity 0.16s ease, visibility 0.16s ease;
+  }
+
+  .hud.dimmed {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .hud-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .hud-left {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .glass-pill {
+    background: rgba(8, 20, 30, 0.36);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+  }
+
+  .spot-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    pointer-events: auto;
+    cursor: pointer;
+    transition: transform 0.18s ease, background 0.2s ease;
+  }
+
+  .spot-badge:active {
+    transform: scale(0.96);
+  }
+
+  .spot-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 8px currentColor;
+  }
+
+  .spot-badge-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+  }
+
+  .spot-badge-name {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: rgba(255, 255, 255, 0.96);
+  }
+
+  .spot-badge-sub {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.65);
+    margin-top: 2px;
+  }
+
+  .stats-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 12px;
+    width: fit-content;
+  }
+
+  .stat-item {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+  }
+
+  .stat-val {
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+    color: #ffffff;
+  }
+
+  .stat-lbl {
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.62);
+  }
+
+  .stat-divider {
+    width: 1px;
+    height: 12px;
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  .hud-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(8, 20, 30, 0.36);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: rgba(255, 255, 255, 0.92);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+    transition: transform 0.16s ease, background 0.2s ease;
+  }
+
+  .icon-btn:hover {
+    background: rgba(14, 32, 46, 0.54);
+  }
+
+  .icon-btn:active {
+    transform: scale(0.92);
+  }
+
+  .icon-btn svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Subtle bottom prompt during paddle-in or first ride */
+  .hud-prompt {
+    align-self: center;
+    margin-bottom: 10px;
+    padding: 8px 18px;
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    color: rgba(255, 255, 255, 0.92);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    pointer-events: none;
+    text-align: center;
+  }
+
+  .hud-prompt.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Overlay Menu / Start Screen */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-top: max(18px, env(safe-area-inset-top));
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+    background: linear-gradient(
+      to bottom,
+      rgba(6, 15, 24, 0.34) 0%,
+      rgba(6, 15, 24, 0.06) 36%,
+      rgba(6, 15, 24, 0.25) 62%,
+      rgba(6, 15, 24, 0.72) 100%
+    );
+    transition: opacity 0.4s ease, visibility 0.4s ease;
+  }
+
+  .overlay.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .overlay-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    max-width: 480px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 4px 4px 0;
+  }
+
+  .brand-title {
+    margin: 0;
+    font-size: clamp(26px, 6.5vw, 34px);
+    font-weight: 300;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #ffffff;
+    text-shadow: 0 2px 20px rgba(0, 0, 0, 0.35);
+    line-height: 1.05;
+  }
+
+  .brand-sub {
+    margin: 5px 0 0 2px;
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.78);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.3);
+  }
+
+  .overlay-sheet {
+    max-width: 480px;
+    width: 100%;
+    margin: 0 auto;
+    background: rgba(8, 20, 30, 0.48);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 24px;
+    padding: 16px 0 16px;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.36);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+  }
+
+  .section-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.62);
+  }
+
+  .section-meta {
+    font-size: 11px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  /* Swipeable Spot Strip */
+  .spots-carousel {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    padding: 2px 16px 4px;
+    scrollbar-width: none;
+  }
+
+  .spots-carousel::-webkit-scrollbar {
+    display: none;
+  }
+
+  .spot-card {
+    flex: 0 0 168px;
+    scroll-snap-align: center;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 16px;
+    padding: 11px 12px 10px;
+    text-align: left;
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.18s ease, background 0.22s ease, border-color 0.22s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .spot-card:active {
+    transform: scale(0.97);
+  }
+
+  .spot-card.active {
+    background: rgba(255, 255, 255, 0.17);
+    border-color: rgba(255, 255, 255, 0.56);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
+  }
+
+  .spot-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .spot-card-name {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .spot-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
+  }
+
+  .spot-card-loc {
+    font-size: 10.5px;
+    color: rgba(255, 255, 255, 0.68);
+    letter-spacing: 0.02em;
+  }
+
+  .spot-card-desc {
+    font-size: 11px;
+    line-height: 1.32;
+    color: rgba(255, 255, 255, 0.84);
+    margin-top: 2px;
+  }
+
+  .spot-card-bars {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  /* Time of Day Segmented Control */
+  .tod-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    padding: 0 16px;
+  }
+
+  .tod-btn {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 14px;
+    padding: 9px 4px 8px;
+    color: rgba(255, 255, 255, 0.78);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .tod-btn:active {
+    transform: scale(0.95);
+  }
+
+  .tod-btn.active {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.56);
+    color: #ffffff;
+  }
+
+  .tod-swatch {
+    width: 24px;
+    height: 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+  }
+
+  .tod-name {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+
+  /* Primary Action & Controls Hint */
+  .sheet-footer {
+    padding: 2px 16px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .primary-btn {
+    width: 100%;
+    border: none;
+    border-radius: 16px;
+    padding: 14px 20px;
+    background: rgba(255, 255, 255, 0.94);
+    color: #0b1e2c;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.26);
+    transition: transform 0.16s ease, background 0.2s ease;
+  }
+
+  .primary-btn:hover {
+    background: #ffffff;
+  }
+
+  .primary-btn:active {
+    transform: scale(0.98);
+  }
+
+  .controls-hint {
+    font-size: 11px;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.68);
+    letter-spacing: 0.02em;
+    line-height: 1.35;
+  }
+
+  @media (max-height: 660px) {
+    .overlay-sheet {
+      gap: 10px;
+      padding: 12px 0;
+    }
+    .spot-card {
+      flex: 0 0 154px;
+      padding: 9px 10px;
+    }
+    .primary-btn {
+      padding: 12px 18px;
+    }
+  }
+</style>
+</head>
+<body>
+<main id="app">
+  <canvas id="gameCanvas" aria-label="Endless Swell 2D Surfing Game"></canvas>
+
+  <!-- Minimalist Safe-Area HUD -->
+  <header class="hud dimmed" id="hud">
+    <div class="hud-top">
+      <div class="hud-left">
+        <button class="glass-pill spot-badge" id="hudSpotBtn" type="button" aria-label="Change surf spot or time of day">
+          <span class="spot-dot" id="hudSpotDot"></span>
+          <span class="spot-badge-text">
+            <span class="spot-badge-name" id="hudSpotName">Pipeline</span>
+            <span class="spot-badge-sub" id="hudSpotSub">Oahu · Golden Hour</span>
+          </span>
+        </button>
+        <div class="glass-pill stats-row" aria-live="polite">
+          <div class="stat-item">
+            <span class="stat-val" id="hudScore">0</span>
+            <span class="stat-lbl">flow</span>
+          </div>
+          <span class="stat-divider"></span>
+          <div class="stat-item">
+            <span class="stat-val" id="hudDist">0m</span>
+            <span class="stat-lbl">ride</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button class="icon-btn" id="hudMuteBtn" type="button" aria-label="Toggle ocean audio">
+          <svg id="muteIcon" viewBox="0 0 24 24">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </button>
+        <button class="icon-btn" id="hudMenuBtn" type="button" aria-label="Open surf spots and lighting menu">
+          <svg viewBox="0 0 24 24">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="glass-pill hud-prompt" id="hudPrompt">Tap to drop in</div>
+  </header>
+
+  <!-- Start / Spot & Lighting Selector Overlay -->
+  <section class="overlay" id="menuOverlay" aria-label="Surf spot and time of day selection">
+    <div class="overlay-header">
+      <div>
+        <h1 class="brand-title">Endless Swell</h1>
+        <p class="brand-sub" id="overlaySpotSubtitle">Pipeline · Oahu, Hawaii</p>
+      </div>
+      <button class="icon-btn" id="menuMuteBtn" type="button" aria-label="Toggle ocean audio">
+        <svg id="menuMuteIcon" viewBox="0 0 24 24">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="overlay-sheet">
+      <div>
+        <div class="section-head">
+          <span class="section-label">Surf Break</span>
+          <span class="section-meta" id="spotCounter">1 / 10 · Swipe</span>
+        </div>
+        <div class="spots-carousel" id="spotsCarousel" role="listbox" aria-label="Select a surf break"></div>
+      </div>
+
+      <div>
+        <div class="section-head" style="margin-bottom: 8px;">
+          <span class="section-label">Time of Day</span>
+          <span class="section-meta" id="todActiveLabel">Golden Hour</span>
+        </div>
+        <div class="tod-grid" id="todGrid" role="radiogroup" aria-label="Select time of day"></div>
+      </div>
+
+      <div class="sheet-footer">
+        <button class="primary-btn" id="playBtn" type="button">Paddle Out</button>
+        <div class="controls-hint">Drag thumb up &amp; down to carve · Tap mid-air for grabs &amp; spins</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================================
+     1. SURF SPOTS & TIME OF DAY DEFINITIONS
+     ============================================================================ */
+  const SPOTS = [
+    {
+      id: 'pipeline',
+      name: 'Pipeline',
+      location: 'Oahu, Hawaii',
+      shortLoc: 'Oahu',
+      tagline: 'Steep turquoise barrels',
+      sizeLabel: '8–12 ft',
+      speedLabel: 'Fast',
+      swatch: 'linear-gradient(135deg, #27d3c6, #0a5870)',
+      dotColor: '#3ee0d2',
+      wave: {
+        speed: 1.22,
+        height: 1.08,
+        steepness: 1.22,
+        curlThick: 1.18,
+        airBoost: 1.05,
+        mist: 0.72,
+        foamAggro: 1.06
+      },
+      water: {
+        sss: [56, 224, 206],
+        upper: [18, 138, 152],
+        mid: [10, 86, 114],
+        deep: [6, 46, 72],
+        fgTop: [8, 56, 82],
+        fgBot: [4, 26, 44],
+        horizonSea: [24, 108, 128]
+      }
+    },
+    {
+      id: 'teahupoo',
+      name: "Teahupo'o",
+      location: 'Tahiti',
+      shortLoc: 'Tahiti',
+      tagline: 'Thick emerald mutant slabs',
+      sizeLabel: '10–15 ft',
+      speedLabel: 'Heavy',
+      swatch: 'linear-gradient(135deg, #1fb896, #073e4c)',
+      dotColor: '#2cd4ad',
+      wave: {
+        speed: 1.18,
+        height: 1.16,
+        steepness: 1.32,
+        curlThick: 1.48,
+        airBoost: 0.98,
+        mist: 0.85,
+        foamAggro: 1.12
+      },
+      water: {
+        sss: [44, 212, 168],
+        upper: [14, 116, 112],
+        mid: [8, 72, 84],
+        deep: [4, 38, 52],
+        fgTop: [6, 48, 62],
+        fgBot: [3, 22, 34],
+        horizonSea: [18, 92, 96]
+      }
+    },
+    {
+      id: 'nazare',
+      name: 'Nazaré',
+      location: 'Portugal',
+      shortLoc: 'Portugal',
+      tagline: 'Towering dark-blue giants',
+      sizeLabel: '40–60 ft',
+      speedLabel: 'Massive',
+      swatch: 'linear-gradient(135deg, #2d6fa6, #0a1f3c)',
+      dotColor: '#5698cf',
+      wave: {
+        speed: 1.26,
+        height: 1.32,
+        steepness: 1.12,
+        curlThick: 1.30,
+        airBoost: 1.18,
+        mist: 1.45,
+        foamAggro: 1.08
+      },
+      water: {
+        sss: [76, 158, 198],
+        upper: [24, 78, 124],
+        mid: [14, 48, 86],
+        deep: [7, 24, 52],
+        fgTop: [10, 32, 62],
+        fgBot: [4, 14, 32],
+        horizonSea: [24, 62, 98]
+      }
+    },
+    {
+      id: 'mavericks',
+      name: 'Mavericks',
+      location: 'California',
+      shortLoc: 'NorCal',
+      tagline: 'Moody slate winter swells',
+      sizeLabel: '18–25 ft',
+      speedLabel: 'Powerful',
+      swatch: 'linear-gradient(135deg, #5d859c, #182c3a)',
+      dotColor: '#7ca5bc',
+      wave: {
+        speed: 1.14,
+        height: 1.22,
+        steepness: 1.10,
+        curlThick: 1.22,
+        airBoost: 1.04,
+        mist: 1.35,
+        foamAggro: 1.02
+      },
+      water: {
+        sss: [108, 166, 174],
+        upper: [44, 88, 108],
+        mid: [24, 56, 76],
+        deep: [12, 30, 46],
+        fgTop: [18, 40, 56],
+        fgBot: [8, 20, 32],
+        horizonSea: [42, 74, 90]
+      }
+    },
+    {
+      id: 'uluwatu',
+      name: 'Uluwatu',
+      location: 'Bali, Indonesia',
+      shortLoc: 'Bali',
+      tagline: 'Crisp glassy teal peelers',
+      sizeLabel: '6–10 ft',
+      speedLabel: 'Clean',
+      swatch: 'linear-gradient(135deg, #32cbb2, #0d6668)',
+      dotColor: '#45dec3',
+      wave: {
+        speed: 1.12,
+        height: 1.02,
+        steepness: 1.06,
+        curlThick: 1.02,
+        airBoost: 1.10,
+        mist: 0.58,
+        foamAggro: 0.94
+      },
+      water: {
+        sss: [78, 232, 198],
+        upper: [24, 146, 138],
+        mid: [14, 96, 102],
+        deep: [8, 52, 64],
+        fgTop: [12, 68, 76],
+        fgBot: [5, 32, 42],
+        horizonSea: [28, 118, 116]
+      }
+    },
+    {
+      id: 'jbay',
+      name: 'J-Bay',
+      location: 'Jeffreys Bay, SA',
+      shortLoc: 'South Africa',
+      tagline: 'Super-fast walling rights',
+      sizeLabel: '6–10 ft',
+      speedLabel: 'Racy',
+      swatch: 'linear-gradient(135deg, #2ba5b8, #0e4a63)',
+      dotColor: '#48c4d6',
+      wave: {
+        speed: 1.30,
+        height: 1.04,
+        steepness: 1.04,
+        curlThick: 0.96,
+        airBoost: 1.14,
+        mist: 0.65,
+        foamAggro: 0.96
+      },
+      water: {
+        sss: [72, 206, 204],
+        upper: [24, 124, 144],
+        mid: [14, 80, 104],
+        deep: [8, 44, 66],
+        fgTop: [12, 56, 78],
+        fgBot: [6, 28, 44],
+        horizonSea: [26, 98, 118]
+      }
+    },
+    {
+      id: 'malibu',
+      name: 'Malibu',
+      location: 'Surfrider, California',
+      shortLoc: 'SoCal',
+      tagline: 'Mellow glassy rollers',
+      sizeLabel: '3–6 ft',
+      speedLabel: 'Mellow',
+      swatch: 'linear-gradient(135deg, #52b7dc, #175c88)',
+      dotColor: '#6bc9ea',
+      wave: {
+        speed: 0.88,
+        height: 0.86,
+        steepness: 0.82,
+        curlThick: 0.80,
+        airBoost: 0.96,
+        mist: 0.42,
+        foamAggro: 0.78
+      },
+      water: {
+        sss: [106, 214, 224],
+        upper: [38, 136, 174],
+        mid: [22, 92, 134],
+        deep: [12, 52, 86],
+        fgTop: [18, 68, 104],
+        fgBot: [8, 34, 58],
+        horizonSea: [44, 116, 152]
+      }
+    },
+    {
+      id: 'snapper',
+      name: 'Snapper Rocks',
+      location: 'Gold Coast, Australia',
+      shortLoc: 'Gold Coast',
+      tagline: 'Crystal-aqua superbank',
+      sizeLabel: '5–8 ft',
+      speedLabel: 'Rippable',
+      swatch: 'linear-gradient(135deg, #42e0e4, #0d7b94)',
+      dotColor: '#5ae9ec',
+      wave: {
+        speed: 1.16,
+        height: 0.96,
+        steepness: 1.02,
+        curlThick: 0.94,
+        airBoost: 1.18,
+        mist: 0.56,
+        foamAggro: 0.92
+      },
+      water: {
+        sss: [86, 240, 232],
+        upper: [28, 162, 178],
+        mid: [16, 108, 134],
+        deep: [8, 58, 86],
+        fgTop: [14, 78, 104],
+        fgBot: [6, 36, 56],
+        horizonSea: [36, 134, 152]
+      }
+    },
+    {
+      id: 'trestles',
+      name: 'Trestles',
+      location: 'San Clemente, CA',
+      shortLoc: 'California',
+      tagline: 'Punchy, playful air ramps',
+      sizeLabel: '4–7 ft',
+      speedLabel: 'Playful',
+      swatch: 'linear-gradient(135deg, #3ec4b6, #145e78)',
+      dotColor: '#56d8ca',
+      wave: {
+        speed: 1.06,
+        height: 0.95,
+        steepness: 1.00,
+        curlThick: 0.92,
+        airBoost: 1.24,
+        mist: 0.50,
+        foamAggro: 0.88
+      },
+      water: {
+        sss: [92, 222, 206],
+        upper: [30, 134, 154],
+        mid: [18, 88, 114],
+        deep: [10, 48, 72],
+        fgTop: [16, 64, 88],
+        fgBot: [8, 32, 50],
+        horizonSea: [34, 108, 128]
+      }
+    },
+    {
+      id: 'hossegor',
+      name: 'Hossegor',
+      location: 'Landes, France',
+      shortLoc: 'France',
+      tagline: 'Fast deep-blue beach peaks',
+      sizeLabel: '6–10 ft',
+      speedLabel: 'Punchy',
+      swatch: 'linear-gradient(135deg, #2d7ec2, #0d325e)',
+      dotColor: '#4c9ce0',
+      wave: {
+        speed: 1.20,
+        height: 1.08,
+        steepness: 1.16,
+        curlThick: 1.12,
+        airBoost: 1.16,
+        mist: 0.88,
+        foamAggro: 1.04
+      },
+      water: {
+        sss: [78, 184, 214],
+        upper: [24, 102, 150],
+        mid: [14, 64, 110],
+        deep: [8, 34, 68],
+        fgTop: [12, 46, 84],
+        fgBot: [5, 22, 46],
+        horizonSea: [28, 82, 124]
+      }
+    }
+  ];
+
+  const TIMES_OF_DAY = [
+    {
+      id: 'dawn',
+      name: 'Dawn Patrol',
+      shortName: 'Dawn',
+      swatch: 'linear-gradient(90deg, #7c89b8, #e6b8ad)',
+      skyTop: [62, 74, 114],
+      skyMid: [132, 136, 174],
+      skyHoriz: [242, 198, 182],
+      haze: [232, 196, 186],
+      sunPos: [0.76, 0.28],
+      sunRadius: 0.042,
+      sunColor: [255, 226, 204],
+      sunHalo: [255, 196, 172],
+      cloudLight: [252, 222, 212],
+      cloudShadow: [122, 126, 158],
+      silFar: [126, 128, 156],
+      silNear: [74, 78, 106],
+      sssTint: [186, 232, 220],
+      sssMix: 0.34,
+      sssStrength: 0.88,
+      waterLight: [0.78, 0.82, 0.90],
+      waterBounce: [198, 182, 194],
+      foamLit: [246, 238, 240],
+      foamShadow: [146, 156, 178],
+      reflectColor: [250, 222, 212],
+      reflectStrength: 0.72,
+      rimColor: [255, 218, 200],
+      starAlpha: 0.08,
+      isMoon: false,
+      mistAlpha: 0.24
+    },
+    {
+      id: 'midday',
+      name: 'Midday',
+      shortName: 'Midday',
+      swatch: 'linear-gradient(90deg, #1d78cf, #9be0f7)',
+      skyTop: [26, 108, 196],
+      skyMid: [86, 168, 228],
+      skyHoriz: [196, 234, 248],
+      haze: [204, 236, 248],
+      sunPos: [0.64, 0.11],
+      sunRadius: 0.036,
+      sunColor: [255, 254, 242],
+      sunHalo: [224, 246, 255],
+      cloudLight: [255, 255, 255],
+      cloudShadow: [164, 196, 222],
+      silFar: [112, 154, 182],
+      silNear: [56, 92, 114],
+      sssTint: [126, 255, 242],
+      sssMix: 0.22,
+      sssStrength: 0.95,
+      waterLight: [1.04, 1.06, 1.06],
+      waterBounce: [168, 222, 242],
+      foamLit: [255, 255, 255],
+      foamShadow: [158, 194, 212],
+      reflectColor: [244, 252, 255],
+      reflectStrength: 0.85,
+      rimColor: [248, 254, 255],
+      starAlpha: 0,
+      isMoon: false,
+      mistAlpha: 0.14
+    },
+    {
+      id: 'golden',
+      name: 'Golden Hour',
+      shortName: 'Golden',
+      swatch: 'linear-gradient(90deg, #c95838, #f7b955)',
+      skyTop: [54, 62, 102],
+      skyMid: [188, 92, 74],
+      skyHoriz: [252, 184, 96],
+      haze: [252, 168, 92],
+      sunPos: [0.74, 0.27],
+      sunRadius: 0.052,
+      sunColor: [255, 238, 178],
+      sunHalo: [255, 158, 72],
+      cloudLight: [255, 206, 134],
+      cloudShadow: [132, 74, 82],
+      silFar: [136, 82, 82],
+      silNear: [58, 36, 46],
+      sssTint: [186, 232, 108],
+      sssMix: 0.56,
+      sssStrength: 1.18,
+      waterLight: [0.94, 0.86, 0.72],
+      waterBounce: [242, 166, 108],
+      foamLit: [255, 232, 206],
+      foamShadow: [148, 108, 108],
+      reflectColor: [255, 198, 118],
+      reflectStrength: 0.96,
+      rimColor: [255, 204, 128],
+      starAlpha: 0,
+      isMoon: false,
+      mistAlpha: 0.22
+    },
+    {
+      id: 'twilight',
+      name: 'Twilight / Dusk',
+      shortName: 'Twilight',
+      swatch: 'linear-gradient(90deg, #1b1d45, #8e4c7c)',
+      skyTop: [14, 18, 46],
+      skyMid: [48, 42, 88],
+      skyHoriz: [146, 84, 124],
+      haze: [124, 78, 118],
+      sunPos: [0.76, 0.14],
+      sunRadius: 0.032,
+      sunColor: [238, 244, 255],
+      sunHalo: [148, 176, 224],
+      cloudLight: [142, 114, 152],
+      cloudShadow: [32, 30, 58],
+      silFar: [56, 44, 78],
+      silNear: [20, 20, 40],
+      sssTint: [92, 178, 214],
+      sssMix: 0.42,
+      sssStrength: 0.68,
+      waterLight: [0.42, 0.48, 0.68],
+      waterBounce: [112, 108, 158],
+      foamLit: [194, 210, 232],
+      foamShadow: [58, 70, 104],
+      reflectColor: [204, 224, 252],
+      reflectStrength: 0.80,
+      rimColor: [188, 214, 250],
+      starAlpha: 0.92,
+      isMoon: true,
+      mistAlpha: 0.18
+    }
+  ];
+
+  /* ============================================================================
+     2. MATH & COLOR HELPERS
+     ============================================================================ */
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (edge0, edge1, x) => {
+    const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const lerpRGB = (out, a, b, t) => {
+    out[0] = a[0] + (b[0] - a[0]) * t;
+    out[1] = a[1] + (b[1] - a[1]) * t;
+    out[2] = a[2] + (b[2] - a[2]) * t;
+    return out;
+  };
+  const mixRGB = (a, b, t) => [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+    a[2] + (b[2] - a[2]) * t
+  ];
+  const mulRGB = (c, m) => [
+    clamp(c[0] * m[0], 0, 255),
+    clamp(c[1] * m[1], 0, 255),
+    clamp(c[2] * m[2], 0, 255)
+  ];
+  const rgba = (c, a = 1) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a})`;
+  const rgb = (c) => `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])})`;
+
+  function computeTargetTheme(spot, tod) {
+    const wl = tod.waterLight;
+    const bounce = tod.waterBounce;
+    const w = spot.water;
+
+    const sssBase = mixRGB(mulRGB(w.sss, [lerp(wl[0], 1, 0.35), lerp(wl[1], 1, 0.35), lerp(wl[2], 1, 0.35)]), tod.sssTint, tod.sssMix);
+    const upper = mixRGB(mulRGB(w.upper, wl), bounce, 0.14);
+    const mid = mixRGB(mulRGB(w.mid, wl), bounce, 0.08);
+    const deep = mulRGB(w.deep, wl);
+    const fgTop = mixRGB(mulRGB(w.fgTop, wl), bounce, 0.10);
+    const fgBot = mulRGB(w.fgBot, wl);
+    const horizonSea = mixRGB(mulRGB(w.horizonSea, wl), tod.haze, 0.34);
+
+    return {
+      skyTop: [...tod.skyTop],
+      skyMid: [...tod.skyMid],
+      skyHoriz: [...tod.skyHoriz],
+      haze: [...tod.haze],
+      sunPos: [...tod.sunPos],
+      sunRadius: tod.sunRadius,
+      sunColor: [...tod.sunColor],
+      sunHalo: [...tod.sunHalo],
+      cloudLight: [...tod.cloudLight],
+      cloudShadow: [...tod.cloudShadow],
+      silFar: [...tod.silFar],
+      silNear: [...tod.silNear],
+      sss: sssBase,
+      sssStrength: tod.sssStrength,
+      upper,
+      mid,
+      deep,
+      fgTop,
+      fgBot,
+      horizonSea,
+      foamLit: [...tod.foamLit],
+      foamShadow: [...tod.foamShadow],
+      reflectColor: [...tod.reflectColor],
+      reflectStrength: tod.reflectStrength,
+      rimColor: [...tod.rimColor],
+      starAlpha: tod.starAlpha,
+      moonMix: tod.isMoon ? 1 : 0,
+      mistAlpha: clamp(tod.mistAlpha * (0.65 + spot.wave.mist * 0.48), 0.06, 0.48),
+      wave: { ...spot.wave }
+    };
+  }
+
+  /* ============================================================================
+     3. PROCEDURAL WEB AUDIO ENGINE (OCEAN SURF, CARVE SPRAY, AIR WIND)
+     ============================================================================ */
+  class OceanAudio {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.muted = false;
+      this.started = false;
+      this.swellGain = null;
+      this.swellFilter = null;
+      this.foamGain = null;
+      this.foamFilter = null;
+      this.sprayGain = null;
+      this.sprayFilter = null;
+      this.windGain = null;
+      this.windFilter = null;
+    }
+
+    unlock() {
+      if (this.started) {
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.muted ? 0 : 0.72;
+        this.master.connect(this.ctx.destination);
+
+        // Generate 4s seamless pink noise buffer
+        const sr = this.ctx.sampleRate;
+        const len = sr * 4;
+        const pinkBuf = this.ctx.createBuffer(2, len, sr);
+        for (let ch = 0; ch < 2; ch++) {
+          const out = pinkBuf.getChannelData(ch);
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          for (let i = 0; i < len; i++) {
+            const w = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + w * 0.0555179;
+            b1 = 0.99332 * b1 + w * 0.0750759;
+            b2 = 0.96900 * b2 + w * 0.1538520;
+            b3 = 0.86650 * b3 + w * 0.3104856;
+            b4 = 0.55000 * b4 + w * 0.5329522;
+            b5 = -0.7616 * b5 - w * 0.0168980;
+            out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.045;
+            b6 = w * 0.115926;
+          }
+          // Smooth crossfade loop seam
+          const fade = Math.floor(sr * 0.15);
+          for (let i = 0; i < fade; i++) {
+            const k = i / fade;
+            out[i] = out[i] * k + out[len - fade + i] * (1 - k);
+          }
+        }
+
+        // White noise buffer for crisp spray & foam hiss
+        const whiteBuf = this.ctx.createBuffer(1, sr * 2, sr);
+        const wData = whiteBuf.getChannelData(0);
+        for (let i = 0; i < wData.length; i++) wData[i] = (Math.random() * 2 - 1) * 0.25;
+
+        // 1. Deep Ocean Swell Rumble
+        const swellSrc = this.ctx.createBufferSource();
+        swellSrc.buffer = pinkBuf;
+        swellSrc.loop = true;
+        this.swellFilter = this.ctx.createBiquadFilter();
+        this.swellFilter.type = 'lowpass';
+        this.swellFilter.frequency.value = 260;
+        this.swellFilter.Q.value = 0.8;
+        this.swellGain = this.ctx.createGain();
+        this.swellGain.gain.value = 0.32;
+        swellSrc.connect(this.swellFilter).connect(this.swellGain).connect(this.master);
+        swellSrc.start();
+
+        // 2. Breaking Lip / Whitewater Wash
+        const foamSrc = this.ctx.createBufferSource();
+        foamSrc.buffer = pinkBuf;
+        foamSrc.loop = true;
+        this.foamFilter = this.ctx.createBiquadFilter();
+        this.foamFilter.type = 'bandpass';
+        this.foamFilter.frequency.value = 680;
+        this.foamFilter.Q.value = 0.65;
+        this.foamGain = this.ctx.createGain();
+        this.foamGain.gain.value = 0.14;
+        foamSrc.connect(this.foamFilter).connect(this.foamGain).connect(this.master);
+        foamSrc.start();
+
+        // 3. Board Carve Spray Hiss
+        const spraySrc = this.ctx.createBufferSource();
+        spraySrc.buffer = whiteBuf;
+        spraySrc.loop = true;
+        this.sprayFilter = this.ctx.createBiquadFilter();
+        this.sprayFilter.type = 'bandpass';
+        this.sprayFilter.frequency.value = 2200;
+        this.sprayFilter.Q.value = 1.1;
+        this.sprayGain = this.ctx.createGain();
+        this.sprayGain.gain.value = 0.0001;
+        spraySrc.connect(this.sprayFilter).connect(this.sprayGain).connect(this.master);
+        spraySrc.start();
+
+        // 4. Air Wind Whoosh
+        const windSrc = this.ctx.createBufferSource();
+        windSrc.buffer = pinkBuf;
+        windSrc.loop = true;
+        this.windFilter = this.ctx.createBiquadFilter();
+        this.windFilter.type = 'bandpass';
+        this.windFilter.frequency.value = 540;
+        this.windFilter.Q.value = 1.4;
+        this.windGain = this.ctx.createGain();
+        this.windGain.gain.value = 0.0001;
+        windSrc.connect(this.windFilter).connect(this.windGain).connect(this.master);
+        windSrc.start();
+
+        this.started = true;
+      } catch (e) {
+        // Ignore audio init errors gracefully
+      }
+    }
+
+    setMuted(m) {
+      this.muted = m;
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(m ? 0 : 0.72, this.ctx.currentTime, 0.08);
+      }
+    }
+
+    update(t, pocketProximity, carveIntensity, airborne, waveEnergy) {
+      if (!this.started || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const swellPulse = 0.5 + 0.5 * Math.sin(t * 0.85);
+      const targetSwell = (0.22 + 0.16 * swellPulse) * clamp(waveEnergy, 0.7, 1.35);
+      this.swellGain.gain.setTargetAtTime(targetSwell, now, 0.12);
+      this.swellFilter.frequency.setTargetAtTime(200 + 170 * swellPulse + 140 * pocketProximity, now, 0.12);
+
+      const targetFoam = (0.10 + 0.24 * pocketProximity + 0.08 * Math.sin(t * 1.4 + 1.2)) * clamp(waveEnergy, 0.7, 1.35);
+      this.foamGain.gain.setTargetAtTime(clamp(targetFoam, 0.04, 0.45), now, 0.1);
+      this.foamFilter.frequency.setTargetAtTime(520 + 560 * pocketProximity, now, 0.1);
+
+      const targetSpray = airborne ? 0.0001 : clamp(carveIntensity * 0.16, 0.0001, 0.18);
+      this.sprayGain.gain.setTargetAtTime(targetSpray, now, 0.06);
+      this.sprayFilter.frequency.setTargetAtTime(1600 + carveIntensity * 1800, now, 0.06);
+
+      const targetWind = airborne ? 0.12 : 0.0001;
+      this.windGain.gain.setTargetAtTime(targetWind, now, 0.08);
+    }
+
+    playSplash(intensity = 0.8) {
+      if (!this.started || !this.ctx || this.muted || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const dur = 0.42;
+      const buf = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * dur), this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) {
+        const env = Math.pow(1 - i / d.length, 1.6);
+        d[i] = (Math.random() * 2 - 1) * env * 0.36;
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = 'bandpass';
+      flt.frequency.setValueAtTime(1100, now);
+      flt.frequency.exponentialRampToValueAtTime(320, now + dur);
+      flt.Q.value = 0.85;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.32 * clamp(intensity, 0.3, 1.2), now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(flt).connect(g).connect(this.master);
+      src.start(now);
+    }
+
+    playAirChime() {
+      if (!this.started || !this.ctx || this.muted || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(392, now);
+      osc.frequency.exponentialRampToValueAtTime(523.25, now + 0.14);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.045, now + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+      osc.connect(g).connect(this.master);
+      osc.start(now);
+      osc.stop(now + 0.36);
+    }
+  }
+
+  /* ============================================================================
+     4. STATE & SCENE ENTITIES
+     ============================================================================ */
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let selectedSpotIdx = 0; // Pipeline
+  let selectedTodIdx = 2;  // Golden Hour
+  let activeTheme = computeTargetTheme(SPOTS[selectedSpotIdx], TIMES_OF_DAY[selectedTodIdx]);
+  let targetTheme = computeTargetTheme(SPOTS[selectedSpotIdx], TIMES_OF_DAY[selectedTodIdx]);
+
+  const audio = new OceanAudio();
+
+  // Game modes: 'MENU' | 'PADDLING' | 'RIDING' | 'AIRBORNE' | 'TUMBLING'
+  let gameState = 'MENU';
+  let hasStartedOnce = false;
+  let time = 0;
+  let coastScroll = 0;
+  let waveScroll = 0;
+  let score = 0;
+  let rideDistance = 0;
+  let bestRide = 0;
+  let stateTimer = 0;
+  let promptTimer = 0;
+  let lastHudUpdate = 0;
+
+  // Background stars, clouds, birds
+  const stars = Array.from({ length: 48 }, (_, i) => ({
+    x: ((i * 73.13 + 17) % 100) / 100,
+    y: ((i * 37.91 + 9) % 100) / 100 * 0.28,
+    r: 0.6 + ((i * 19) % 10) * 0.11,
+    phase: i * 1.7
+  }));
+
+  const clouds = Array.from({ length: 7 }, (_, i) => ({
+    x: (i / 7) * 1.25 - 0.1,
+    y: 0.06 + (i % 4) * 0.052 + ((i * 13) % 7) * 0.005,
+    scale: 0.65 + (i % 3) * 0.34,
+    speed: 0.004 + (i % 3) * 0.0028,
+    lobes: 4 + (i % 3),
+    seed: i * 3.1
+  }));
+
+  const birds = Array.from({ length: 4 }, (_, i) => ({
+    x: 0.14 + i * 0.24,
+    y: 0.18 + (i % 2) * 0.058 + (i === 2 ? -0.04 : 0),
+    speed: 0.015 + (i % 3) * 0.006,
+    flapSpeed: 3.1 + (i % 3) * 0.65,
+    phase: i * 2.3,
+    size: 4.0 + (i % 2) * 1.8
+  }));
+
+  // Offscreen canvas for crisp transparent crescent moon compositing
+  const moonCanvas = document.createElement('canvas');
+  moonCanvas.width = 128;
+  moonCanvas.height = 128;
+  const moonCtx = moonCanvas.getContext('2d');
+
+  // Dynamic particles & trails
+  const sprayParticles = [];
+  const mistParticles = [];
+  const foamPuffs = [];
+  const wakePoints = [];
+  const callouts = [];
+
+  // Initialize ambient lip foam puffs
+  for (let i = 0; i < 24; i++) {
+    foamPuffs.push({
+      u: Math.random(),
+      v: Math.random(),
+      size: 0.6 + Math.random() * 0.9,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.4 + Math.random() * 0.7
+    });
+  }
+
+  // Surfer state
+  const surfer = {
+    xFrac: 0.56,      // Horizontal position across screen (0..1)
+    y: 0,             // Vertical screen coordinate
+    vy: 0,
+    speed: 1.0,       // Normalized forward ride speed (0.45..1.65)
+    angle: 0,         // Board pitch angle in radians
+    targetAngle: 0,
+    carveInput: 0,    // -1 (up toward lip) to +1 (down toward trough)
+    kneeBend: 0.35,   // 0..1 crouch compression
+    paddlePhase: 0,
+    // Air trick state
+    airTime: 0,
+    trickType: null,  // 'indy' | 'stalefish' | 'tail' | 'spin'
+    trickTimer: 0,
+    spinAngle: 0,
+    trickCount: 0,
+    // Tumble state
+    tumbleAngle: 0,
+    // Leash nodes (world-relative chain)
+    leash: Array.from({ length: 7 }, () => ({ x: 0, y: 0 }))
+  };
+
+  // Wave break pocket dynamic position
+  let breakXFrac = 0.29;
+  let breakSurgePhase = 0;
+
+  /* ============================================================================
+     5. INPUT HANDLING (ONE-HANDED TOUCH + DESKTOP FALLBACK)
+     ============================================================================ */
+  const input = {
+    touchActive: false,
+    pointerId: null,
+    startX: 0,
+    startY: 0,
+    lastY: 0,
+    startTime: 0,
+    maxMove: 0,
+    touchSteer: 0,
+    keyUp: false,
+    keyDown: false
+  };
+
+  function triggerTapAction() {
+    audio.unlock();
+    if (gameState === 'PADDLING') {
+      popUpOntoWave();
+    } else if (gameState === 'AIRBORNE') {
+      performAirTrick();
+    }
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (gameState === 'MENU') return;
+    e.preventDefault();
+    audio.unlock();
+    if (input.touchActive) return;
+    input.touchActive = true;
+    input.pointerId = e.pointerId;
+    input.startX = e.clientX;
+    input.startY = e.clientY;
+    input.lastY = e.clientY;
+    input.startTime = performance.now();
+    input.maxMove = 0;
+    input.touchSteer = 0;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+
+    if (gameState === 'PADDLING' && stateTimer > 0.25) {
+      popUpOntoWave();
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!input.touchActive || e.pointerId !== input.pointerId) return;
+    e.preventDefault();
+    const dx = e.clientX - input.startX;
+    const dy = e.clientY - input.startY;
+    const dist = Math.hypot(dx, dy);
+    if (dist > input.maxMove) input.maxMove = dist;
+
+    // Comfortable one-hand thumb range: ~58px up/down reaches full carve
+    const range = Math.max(46, Math.min(82, H * 0.085));
+    input.touchSteer = clamp(dy / range, -1, 1);
+
+    // Gentle anchor follow if thumb slides far so reversing direction is always instant
+    if (Math.abs(dy) > range * 1.25) {
+      input.startY = e.clientY - Math.sign(dy) * range * 1.25;
+    }
+    input.lastY = e.clientY;
+  }, { passive: false });
+
+  function endPointer(e) {
+    if (!input.touchActive || (e && e.pointerId !== input.pointerId)) return;
+    const elapsed = performance.now() - input.startTime;
+    if (elapsed < 260 && input.maxMove < 22) {
+      triggerTapAction();
+    }
+    input.touchActive = false;
+    input.pointerId = null;
+    input.touchSteer = 0;
+  }
+
+  canvas.addEventListener('pointerup', endPointer, { passive: false });
+  canvas.addEventListener('pointercancel', endPointer, { passive: false });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+      input.keyUp = true;
+      audio.unlock();
+      e.preventDefault();
+    } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+      input.keyDown = true;
+      audio.unlock();
+      e.preventDefault();
+    } else if (e.code === 'Space') {
+      audio.unlock();
+      e.preventDefault();
+      if (gameState === 'MENU') {
+        startOrResumeGame();
+      } else {
+        triggerTapAction();
+      }
+    } else if (e.code === 'Escape') {
+      if (gameState === 'MENU' && hasStartedOnce) {
+        startOrResumeGame();
+      } else if (gameState !== 'MENU') {
+        openMenu();
+      }
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') input.keyUp = false;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') input.keyDown = false;
+  });
+
+  /* ============================================================================
+     6. WAVE GEOMETRY (35% SKY / 45% WAVE FACE / 20% FOREGROUND WATER)
+     ============================================================================ */
+  function getHorizonY() {
+    return H * 0.35;
+  }
+
+  function getTroughBaseY() {
+    return H * 0.80;
+  }
+
+  function getWaveCrestY(x, t) {
+    const hY = getHorizonY();
+    const tY = getTroughBaseY();
+    const faceH = tY - hY;
+    const wv = activeTheme.wave;
+    const nx = x / W;
+
+    // Taller spots (Nazaré, Mavericks, Teahupo'o) push the crest closer to the horizon
+    const heightFactor = clamp(wv.height, 0.82, 1.36);
+    const baseCrestOffset = faceH * clamp(0.24 - (heightFactor - 1.0) * 0.34, 0.04, 0.32);
+
+    // Gentle organic swell ridge sloping slightly lower ahead of the surfer (right side)
+    const slopeRight = Math.max(0, nx - 0.32) * faceH * 0.14;
+    const swell1 = Math.sin(nx * 4.4 - t * 1.15 * wv.speed) * (faceH * 0.018 * heightFactor);
+    const swell2 = Math.sin(nx * 9.2 - t * 2.1 * wv.speed + 1.3) * (faceH * 0.007);
+
+    // Behind breakX the lip pitches slightly upward right before curling over
+    const lipBoost = Math.exp(-Math.pow((nx - breakXFrac) / 0.11, 2)) * (-faceH * 0.032 * wv.steepness);
+
+    return hY + baseCrestOffset + slopeRight + swell1 + swell2 + lipBoost;
+  }
+
+  function getWaveTroughY(x, t) {
+    const tY = getTroughBaseY();
+    const nx = x / W;
+    const wv = activeTheme.wave;
+    const ripple = Math.sin(nx * 5.2 - t * 1.45 * wv.speed + 0.6) * (H * 0.0075)
+                 + Math.sin(nx * 11.5 - t * 2.4 * wv.speed) * (H * 0.003);
+    return tY + ripple;
+  }
+
+  // Normalized face position (0 = crest, 1 = trough)
+  function getFaceProgress(x, y, t) {
+    const cY = getWaveCrestY(x, t);
+    const trY = getWaveTroughY(x, t);
+    return (y - cY) / Math.max(1, trY - cY);
+  }
+
+  /* ============================================================================
+     7. GAMEPLAY FLOW & SURFER PHYSICS
+     ============================================================================ */
+  function addCallout(text, x, y) {
+    callouts.push({
+      text,
+      x: clamp(x, 76, W - 76),
+      y: clamp(y, H * 0.16, H * 0.72),
+      vy: -24,
+      life: 1.55,
+      maxLife: 1.55
+    });
+  }
+
+  function spawnSpray(x, y, vx, vy, count, sizeScale = 1, alphaScale = 1) {
+    for (let i = 0; i < count; i++) {
+      if (sprayParticles.length > 260) sprayParticles.shift();
+      const spread = (Math.random() - 0.5) * 0.85;
+      const spd = 0.6 + Math.random() * 0.85;
+      const cos = Math.cos(spread), sin = Math.sin(spread);
+      const rvx = (vx * cos - vy * sin) * spd;
+      const rvy = (vx * sin + vy * cos) * spd;
+      sprayParticles.push({
+        x: x + (Math.random() - 0.5) * 6,
+        y: y + (Math.random() - 0.5) * 6,
+        vx: rvx,
+        vy: rvy,
+        r: (1.5 + Math.random() * 3.4) * sizeScale,
+        life: 0.35 + Math.random() * 0.45,
+        maxLife: 0.8,
+        alpha: (0.42 + Math.random() * 0.45) * alphaScale,
+        gravity: 230 + Math.random() * 140
+      });
+    }
+  }
+
+  function resetToPaddleIn() {
+    gameState = 'PADDLING';
+    stateTimer = 0;
+    surfer.xFrac = 0.56;
+    const cY = getWaveCrestY(W * surfer.xFrac, time);
+    const trY = getWaveTroughY(W * surfer.xFrac, time);
+    surfer.y = lerp(cY, trY, 0.36);
+    surfer.vy = 0;
+    surfer.speed = 0.92;
+    surfer.angle = 0.08;
+    surfer.kneeBend = 0.1;
+    surfer.trickType = null;
+    surfer.spinAngle = 0;
+    surfer.trickCount = 0;
+    breakXFrac = 0.24;
+    wakePoints.length = 0;
+    initLeash();
+    showPrompt('Tap to drop in');
+  }
+
+  function initLeash() {
+    const sx = W * surfer.xFrac;
+    const sy = surfer.y;
+    for (let i = 0; i < surfer.leash.length; i++) {
+      surfer.leash[i].x = sx - i * 6;
+      surfer.leash[i].y = sy + i * 2;
+    }
+  }
+
+  function popUpOntoWave() {
+    if (gameState !== 'PADDLING') return;
+    gameState = 'RIDING';
+    stateTimer = 0;
+    surfer.vy = 115; // Smooth drop down the face
+    surfer.speed = 1.08;
+    surfer.kneeBend = 0.65;
+    audio.playSplash(0.55);
+    spawnSpray(W * surfer.xFrac - 12, surfer.y + 8, -120, -45, 12, 0.95);
+    addCallout('Clean Drop-In', W * surfer.xFrac, surfer.y - 42);
+    hidePrompt();
+  }
+
+  const TRICKS = [
+    { id: 'indy', label: 'Indy Grab', pts: 140 },
+    { id: 'stalefish', label: 'Stalefish Grab', pts: 160 },
+    { id: 'tail', label: 'Tail Grab', pts: 150 },
+    { id: 'spin', label: 'Air 360', pts: 220 }
+  ];
+
+  function performAirTrick() {
+    if (gameState !== 'AIRBORNE') return;
+    if (surfer.trickTimer > 0.15) return; // Already mid-trick
+    const pick = TRICKS[Math.floor(Math.random() * TRICKS.length)];
+    surfer.trickType = pick.id;
+    surfer.trickTimer = pick.id === 'spin' ? 0.56 : 0.48;
+    surfer.trickCount++;
+    score += pick.pts;
+    audio.playAirChime();
+    addCallout(pick.label, W * surfer.xFrac, surfer.y - 46);
+  }
+
+  function triggerTumble(reasonText) {
+    if (gameState === 'TUMBLING') return;
+    gameState = 'TUMBLING';
+    stateTimer = 0;
+    surfer.tumbleAngle = surfer.angle;
+    audio.playSplash(1.0);
+    spawnSpray(W * surfer.xFrac, surfer.y, -70, -135, 26, 1.25, 0.95);
+    if (reasonText) addCallout(reasonText, W * surfer.xFrac, surfer.y - 36);
+    if (rideDistance > bestRide) bestRide = rideDistance;
+    rideDistance = 0;
+  }
+
+  function showPrompt(text) {
+    const el = document.getElementById('hudPrompt');
+    el.textContent = text;
+    el.classList.add('visible');
+    promptTimer = 4.0;
+  }
+
+  function hidePrompt() {
+    document.getElementById('hudPrompt').classList.remove('visible');
+  }
+
+  function updateThemeTransition(dt) {
+    const k = 1 - Math.exp(-dt * 4.2);
+    const rgbKeys = [
+      'skyTop', 'skyMid', 'skyHoriz', 'haze', 'sunColor', 'sunHalo',
+      'cloudLight', 'cloudShadow', 'silFar', 'silNear', 'sss',
+      'upper', 'mid', 'deep', 'fgTop', 'fgBot', 'horizonSea',
+      'foamLit', 'foamShadow', 'reflectColor', 'rimColor'
+    ];
+    for (let i = 0; i < rgbKeys.length; i++) {
+      const key = rgbKeys[i];
+      lerpRGB(activeTheme[key], activeTheme[key], targetTheme[key], k);
+    }
+    activeTheme.sunPos[0] = lerp(activeTheme.sunPos[0], targetTheme.sunPos[0], k);
+    activeTheme.sunPos[1] = lerp(activeTheme.sunPos[1], targetTheme.sunPos[1], k);
+    activeTheme.sunRadius = lerp(activeTheme.sunRadius, targetTheme.sunRadius, k);
+    activeTheme.sssStrength = lerp(activeTheme.sssStrength, targetTheme.sssStrength, k);
+    activeTheme.reflectStrength = lerp(activeTheme.reflectStrength, targetTheme.reflectStrength, k);
+    activeTheme.starAlpha = lerp(activeTheme.starAlpha, targetTheme.starAlpha, k);
+    activeTheme.moonMix = lerp(activeTheme.moonMix, targetTheme.moonMix, k);
+    activeTheme.mistAlpha = lerp(activeTheme.mistAlpha, targetTheme.mistAlpha, k);
+
+    for (const wk in activeTheme.wave) {
+      activeTheme.wave[wk] = lerp(activeTheme.wave[wk], targetTheme.wave[wk], k);
+    }
+  }
+
+  function updateLeash(dt, ankleX, ankleY, tailX, tailY) {
+    const nodes = surfer.leash;
+    const flowVx = -160 * surfer.speed * activeTheme.wave.speed;
+    nodes[0].x = ankleX;
+    nodes[0].y = ankleY;
+    nodes[nodes.length - 1].x = tailX;
+    nodes[nodes.length - 1].y = tailY;
+
+    const segLen = 5.4;
+    for (let i = 1; i < nodes.length - 1; i++) {
+      nodes[i].x += flowVx * dt * 0.22;
+      nodes[i].y += (gameState === 'AIRBORNE' ? 62 : 24) * dt;
+    }
+    // 3 relaxation passes for smooth natural slack curve
+    for (let iter = 0; iter < 3; iter++) {
+      for (let i = 0; i < nodes.length - 1; i++) {
+        const a = nodes[i], b = nodes[i + 1];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const d = Math.hypot(dx, dy) || 0.001;
+        if (d > segLen) {
+          const diff = (d - segLen) / d;
+          if (i === 0) {
+            b.x -= dx * diff;
+            b.y -= dy * diff;
+          } else if (i + 1 === nodes.length - 1) {
+            a.x += dx * diff;
+            a.y += dy * diff;
+          } else {
+            a.x += dx * diff * 0.5;
+            a.y += dy * diff * 0.5;
+            b.x -= dx * diff * 0.5;
+            b.y -= dy * diff * 0.5;
+          }
+        }
+      }
+    }
+  }
+
+  function update(dt) {
+    time += dt;
+    stateTimer += dt;
+    updateThemeTransition(dt);
+
+    const wv = activeTheme.wave;
+    const worldSpeed = (gameState === 'MENU' ? 0.85 : surfer.speed) * wv.speed;
+    waveScroll += dt * worldSpeed * 145;
+    coastScroll += dt * worldSpeed * 12;
+
+    // Drift clouds & birds
+    for (let i = 0; i < clouds.length; i++) {
+      const c = clouds[i];
+      c.x -= c.speed * dt * (0.6 + wv.speed * 0.4);
+      if (c.x < -0.35) c.x = 1.32;
+    }
+    for (let i = 0; i < birds.length; i++) {
+      const b = birds[i];
+      b.x -= b.speed * dt;
+      b.y += Math.sin(time * 0.9 + b.phase) * 0.003 * dt;
+      if (b.x < -0.1) {
+        b.x = 1.12;
+        b.y = 0.09 + Math.random() * 0.14;
+      }
+    }
+
+    // Smooth wave breaking lip oscillation
+    breakSurgePhase += dt * (0.65 + 0.18 * wv.foamAggro);
+    const targetBreakX = gameState === 'MENU'
+      ? 0.28 + Math.sin(breakSurgePhase) * 0.03
+      : clamp(
+          0.27 + Math.sin(breakSurgePhase) * 0.038 + (1.05 - surfer.speed) * 0.13 * wv.foamAggro,
+          0.19,
+          0.44
+        );
+    breakXFrac = lerp(breakXFrac, targetBreakX, 1 - Math.exp(-dt * 2.4));
+
+    // Combine touch & keyboard steer (-1 up, +1 down)
+    let steer = 0;
+    if (input.touchActive) {
+      steer = input.touchSteer;
+    } else {
+      if (input.keyUp) steer -= 1;
+      if (input.keyDown) steer += 1;
+    }
+    surfer.carveInput = lerp(surfer.carveInput, steer, 1 - Math.exp(-dt * 12));
+
+    const sx = W * surfer.xFrac;
+    const crestY = getWaveCrestY(sx, time);
+    const troughY = getWaveTroughY(sx, time);
+    const faceH = Math.max(80, troughY - crestY);
+    let carveIntensity = 0;
+
+    if (gameState === 'MENU') {
+      // Relaxed auto-carving showcase cleanly visible above the menu sheet
+      const idealV = 0.27 + Math.sin(time * 0.85) * 0.10;
+      const targetY = lerp(crestY, troughY, idealV);
+      const prevY = surfer.y || targetY;
+      surfer.y = lerp(prevY, targetY, 1 - Math.exp(-dt * 4));
+      surfer.vy = (surfer.y - prevY) / Math.max(dt, 0.001);
+      surfer.xFrac = lerp(surfer.xFrac, 0.57 + Math.cos(time * 0.6) * 0.04, dt * 2);
+      surfer.speed = 1.05;
+      surfer.angle = clamp(Math.atan2(surfer.vy, 320), -0.42, 0.42);
+      surfer.kneeBend = 0.35 + Math.abs(surfer.angle) * 0.7;
+
+      // Ambient carving wake even on menu screen
+      wakePoints.push({ x: W * surfer.xFrac - 12, y: surfer.y + 8, alpha: 0.75, width: 5.5 });
+      if (Math.abs(surfer.vy) > 38 && Math.random() < 0.45) {
+        spawnSpray(W * surfer.xFrac - 14, surfer.y + 8, -110, -surfer.vy * 0.4 - 30, 1, 0.8, 0.7);
+      }
+    } else if (gameState === 'PADDLING') {
+      surfer.paddlePhase += dt * 5.2;
+      const waveApproach = smoothstep(0, 2.7, stateTimer);
+      const targetY = lerp(crestY, troughY, 0.34 - waveApproach * 0.14);
+      surfer.y = lerp(surfer.y, targetY, 1 - Math.exp(-dt * 5));
+      surfer.xFrac = lerp(surfer.xFrac, 0.56, dt * 2);
+      surfer.angle = lerp(surfer.angle, 0.06 + waveApproach * 0.22, dt * 4);
+      surfer.speed = lerp(surfer.speed, 0.92, dt * 2);
+
+      // Gentle paddle ripples
+      if (Math.random() < dt * 10) {
+        wakePoints.push({ x: W * surfer.xFrac - 10, y: surfer.y + 6, alpha: 0.42, width: 3.5 });
+      }
+
+      // Auto-drop-in if player simply relaxes and lets the swell catch them
+      if (stateTimer > 2.6 || Math.abs(steer) > 0.35) {
+        popUpOntoWave();
+      }
+    } else if (gameState === 'RIDING') {
+      const faceV = (surfer.y - crestY) / faceH; // 0 = crest, 1 = trough
+
+      // Vertical carve acceleration responsive to one-hand thumb drag
+      const accelY = surfer.carveInput * faceH * 2.75;
+      // Subtle concave wave gravity pulls gently downward near the crest & lifts softly at the trough
+      const wavePush = (faceV < 0.28 ? 55 : 0) - Math.max(0, faceV - 0.82) * 420;
+      surfer.vy += (accelY + wavePush) * dt;
+      surfer.vy *= Math.exp(-dt * 3.1);
+      surfer.vy = clamp(surfer.vy, -faceH * 1.45, faceH * 1.45);
+      surfer.y += surfer.vy * dt;
+
+      // Pumping physics: dropping down builds speed; climbing spends a little speed for lift
+      if (surfer.vy > 22) {
+        surfer.speed += (surfer.vy / faceH) * dt * 0.62 * wv.steepness;
+      } else if (surfer.vy < -22) {
+        surfer.speed -= (-surfer.vy / faceH) * dt * 0.24;
+      } else {
+        // Gentle cruise equilibrium
+        surfer.speed = lerp(surfer.speed, 1.02, dt * 0.45);
+      }
+      // Pocket speed boost when riding the upper-middle power zone
+      if (faceV > 0.14 && faceV < 0.55) {
+        surfer.speed += dt * 0.08;
+      }
+      surfer.speed = clamp(surfer.speed, 0.58, 1.62);
+
+      // Horizontal position shifts smoothly with speed (fast = out on open shoulder, slow = sucked toward breaking pocket)
+      const targetXFrac = clamp(0.45 + (surfer.speed - 0.72) * 0.28, 0.25, 0.68);
+      surfer.xFrac = lerp(surfer.xFrac, targetXFrac, 1 - Math.exp(-dt * 2.2));
+
+      // Keep above deep trough floor with soft carve cushion
+      const maxFloor = troughY - 6;
+      if (surfer.y > maxFloor) {
+        surfer.y = maxFloor;
+        if (surfer.vy > 0) {
+          // Bottom turn snap spray!
+          if (surfer.vy > 110) {
+            spawnSpray(W * surfer.xFrac - 12, surfer.y + 6, -145, -95, 10, 1.05);
+            score += 35;
+          }
+          surfer.vy *= -0.22;
+        }
+      }
+
+      // Check for Air Launch off the crest lip!
+      if (surfer.y <= crestY + 4 && surfer.vy < -68) {
+        gameState = 'AIRBORNE';
+        stateTimer = 0;
+        surfer.airTime = 0;
+        surfer.trickType = null;
+        surfer.trickTimer = 0;
+        surfer.spinAngle = 0;
+        surfer.trickCount = 0;
+        // Boost gracefully into the sky scaled by speed & spot air ramp
+        const launchBoost = Math.min(-faceH * 0.82, surfer.vy * (1.28 + surfer.speed * 0.16) * wv.airBoost);
+        surfer.vy = clamp(launchBoost, -faceH * 1.48, -faceH * 0.78);
+        audio.playSplash(0.65);
+        spawnSpray(W * surfer.xFrac - 8, crestY + 4, -105, -135, 16, 1.1);
+        if (score < 200) showPrompt('Tap mid-air for a grab or spin');
+      } else if (surfer.y < crestY + 3) {
+        // Gentle lip float without launching if moving slowly upward
+        surfer.y = crestY + 3;
+        if (surfer.vy < 0) surfer.vy *= 0.2;
+      }
+
+      // Attitude, posture, carving spray & wake
+      const slopeAngle = Math.atan2(surfer.vy, 250 * surfer.speed);
+      surfer.angle = lerp(surfer.angle, clamp(slopeAngle, -0.68, 0.68), 1 - Math.exp(-dt * 12));
+      carveIntensity = clamp(Math.abs(surfer.vy) / (faceH * 0.75) + Math.abs(surfer.carveInput) * 0.35, 0, 1.3);
+      surfer.kneeBend = lerp(surfer.kneeBend, clamp(0.28 + carveIntensity * 0.55, 0.25, 0.92), dt * 9);
+
+      // Wake trail
+      wakePoints.push({
+        x: W * surfer.xFrac - Math.cos(surfer.angle) * 14,
+        y: surfer.y + 7 - Math.sin(surfer.angle) * 6,
+        alpha: 0.65 + carveIntensity * 0.3,
+        width: 4.5 + carveIntensity * 4.5
+      });
+
+      // Rail sea spray fanning off tail when carving
+      if (carveIntensity > 0.28) {
+        const rate = carveIntensity * 45 * dt;
+        const count = Math.floor(rate) + (Math.random() < (rate % 1) ? 1 : 0);
+        if (count > 0) {
+          const tailX = W * surfer.xFrac - Math.cos(surfer.angle) * 16;
+          const tailY = surfer.y + 8 - Math.sin(surfer.angle) * 10;
+          const sprayDirY = surfer.vy < 0 ? 55 : -95;
+          spawnSpray(
+            tailX,
+            tailY,
+            -120 - surfer.speed * 70,
+            sprayDirY - carveIntensity * 65,
+            count,
+            0.75 + carveIntensity * 0.55,
+            0.85
+          );
+        }
+      }
+
+      // Relaxed continuous flow scoring & distance
+      const pocketDist = surfer.xFrac - breakXFrac;
+      const pocketBonus = pocketDist < 0.20 ? 1.8 : 1.0;
+      const highBonus = faceV < 0.35 ? 1.35 : 1.0;
+      score += dt * 16 * surfer.speed * pocketBonus * highBonus;
+      rideDistance += dt * 8.5 * surfer.speed * wv.speed;
+
+      // Swallowed by chasing whitewater? Forgiving brief tumble!
+      if (surfer.xFrac < breakXFrac - 0.015) {
+        triggerTumble('Caught in the foam');
+      }
+    } else if (gameState === 'AIRBORNE') {
+      surfer.airTime += dt;
+      // Gentle, floaty surf-air gravity
+      const gravity = faceH * 2.15;
+      surfer.vy += gravity * dt;
+      surfer.y += surfer.vy * dt;
+
+      // Slight horizontal glide forward in the air
+      surfer.xFrac = lerp(surfer.xFrac, clamp(surfer.xFrac + 0.05 * dt, 0.36, 0.66), dt * 4);
+
+      if (surfer.trickTimer > 0) {
+        surfer.trickTimer = Math.max(0, surfer.trickTimer - dt);
+        if (surfer.trickType === 'spin') {
+          surfer.spinAngle += dt * (Math.PI * 2 / 0.56);
+        }
+        if (surfer.trickTimer === 0) {
+          surfer.trickType = null;
+          surfer.spinAngle = 0;
+        }
+      }
+
+      // Naturally pitch board along parabolic arc
+      const arcAngle = clamp(Math.atan2(surfer.vy, 240), -0.82, 0.72);
+      surfer.angle = lerp(surfer.angle, arcAngle, 1 - Math.exp(-dt * 8));
+      surfer.kneeBend = lerp(surfer.kneeBend, surfer.trickType ? 0.88 : 0.52, dt * 10);
+
+      // Re-entry back onto the wave face
+      const landingY = getWaveCrestY(W * surfer.xFrac, time) + 4;
+      if (surfer.vy > 0 && surfer.y >= landingY) {
+        surfer.y = landingY;
+        const midSpinPenalty = surfer.trickType === 'spin' && surfer.trickTimer > 0.24;
+        if (midSpinPenalty) {
+          triggerTumble('Splashdown');
+        } else {
+          gameState = 'RIDING';
+          stateTimer = 0;
+          surfer.vy = Math.min(surfer.vy * 0.45, 160);
+          surfer.speed = clamp(surfer.speed + 0.20, 0.9, 1.62);
+          surfer.kneeBend = 0.92; // Absorb landing compression
+          surfer.trickType = null;
+          surfer.spinAngle = 0;
+          audio.playSplash(0.85);
+          spawnSpray(W * surfer.xFrac, surfer.y + 8, -110, -140, 22, 1.15);
+          if (surfer.trickCount > 0) {
+            score += 90;
+            addCallout('Clean Re-entry', W * surfer.xFrac, surfer.y - 44);
+          }
+          hidePrompt();
+        }
+      }
+    } else if (gameState === 'TUMBLING') {
+      surfer.tumbleAngle += dt * 6.5;
+      surfer.xFrac = lerp(surfer.xFrac, Math.max(0.22, breakXFrac - 0.03), dt * 2.5);
+      const targetY = lerp(crestY, troughY, 0.62);
+      surfer.y = lerp(surfer.y, targetY, dt * 3.5);
+      if (Math.random() < dt * 18) {
+        spawnSpray(W * surfer.xFrac, surfer.y, -40 + Math.random() * 80, -60 - Math.random() * 60, 1, 0.95, 0.75);
+      }
+      if (stateTimer > 1.15) {
+        resetToPaddleIn();
+      }
+    }
+
+    // Update leash physics
+    const cosA = Math.cos(surfer.angle + surfer.spinAngle);
+    const sinA = Math.sin(surfer.angle + surfer.spinAngle);
+    const curSx = W * surfer.xFrac;
+    const ankleX = curSx - cosA * 8 + sinA * 2;
+    const ankleY = surfer.y - sinA * 8 - cosA * 2;
+    const tailX = curSx - cosA * 22;
+    const tailY = surfer.y + 6 - sinA * 20;
+    updateLeash(dt, ankleX, ankleY, tailX, tailY);
+
+    // Update wake trail drift & fade
+    const wakeDrift = 195 * worldSpeed * dt;
+    for (let i = wakePoints.length - 1; i >= 0; i--) {
+      const wp = wakePoints[i];
+      wp.x -= wakeDrift;
+      wp.y += 12 * dt; // Slight downward water slide on face
+      wp.alpha -= dt * 0.72;
+      wp.width += dt * 4.2;
+      if (wp.alpha <= 0.01 || wp.x < -30) {
+        wakePoints.splice(i, 1);
+      }
+    }
+
+    // Spawn offshore wind mist feathering off the wave lip
+    const mistRate = (14 + 26 * wv.mist) * dt;
+    if (Math.random() < mistRate && mistParticles.length < 95) {
+      const mx = W * (breakXFrac - 0.08 + Math.random() * 0.85);
+      const my = getWaveCrestY(mx, time);
+      mistParticles.push({
+        x: mx,
+        y: my + 2,
+        vx: -28 - Math.random() * 38,
+        vy: -16 - Math.random() * 24,
+        r: 7 + Math.random() * 18 * (0.7 + wv.mist * 0.4),
+        life: 0.9 + Math.random() * 0.9,
+        maxLife: 1.8,
+        alpha: 0.08 + Math.random() * 0.14 * clamp(wv.mist, 0.5, 1.5)
+      });
+    }
+
+    // Spawn churning spray around breaking lip
+    if (Math.random() < dt * 28 * wv.foamAggro && sprayParticles.length < 240) {
+      const bx = W * (breakXFrac + (Math.random() - 0.5) * 0.07);
+      const by = getWaveCrestY(bx, time) + Math.random() * faceH * 0.35;
+      spawnSpray(bx, by, -35 + Math.random() * 65, -70 - Math.random() * 65, 1, 0.85, 0.65);
+    }
+
+    // Integrate spray particles
+    for (let i = sprayParticles.length - 1; i >= 0; i--) {
+      const p = sprayParticles[i];
+      p.vy += p.gravity * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) sprayParticles.splice(i, 1);
+    }
+
+    // Integrate mist particles
+    for (let i = mistParticles.length - 1; i >= 0; i--) {
+      const m = mistParticles[i];
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      m.r += dt * 10;
+      m.life -= dt;
+      if (m.life <= 0) mistParticles.splice(i, 1);
+    }
+
+    // Integrate floating callouts
+    for (let i = callouts.length - 1; i >= 0; i--) {
+      const c = callouts[i];
+      c.y += c.vy * dt;
+      c.vy *= Math.exp(-dt * 2.2);
+      c.life -= dt;
+      if (c.life <= 0) callouts.splice(i, 1);
+    }
+
+    // Prompt auto-hide timeout
+    if (promptTimer > 0) {
+      promptTimer -= dt;
+      if (promptTimer <= 0 && gameState !== 'PADDLING') hidePrompt();
+    }
+
+    // Update Web Audio dynamics
+    const pocketProximity = clamp(1 - (surfer.xFrac - breakXFrac) / 0.38, 0.15, 1);
+    audio.update(time, pocketProximity, carveIntensity, gameState === 'AIRBORNE', wv.height);
+
+    // Throttled HUD text refresh (~10fps to avoid DOM churn)
+    if (time - lastHudUpdate > 0.1) {
+      lastHudUpdate = time;
+      hudScoreEl.textContent = Math.floor(score).toLocaleString();
+      hudDistEl.textContent = `${Math.floor(rideDistance)}m`;
+    }
+  }
+
+  /* ============================================================================
+     8. REALISTIC PROCEDURAL 2D RENDERER
+     ============================================================================ */
+  function drawSkyAndCelestial(horizonY) {
+    const th = activeTheme;
+
+    // 1. Multi-stop Sky Gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+    skyGrad.addColorStop(0, rgb(th.skyTop));
+    skyGrad.addColorStop(0.56, rgb(th.skyMid));
+    skyGrad.addColorStop(1, rgb(th.skyHoriz));
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, horizonY + 2);
+
+    // 2. Subtle Stars (Twilight / early Dawn)
+    if (th.starAlpha > 0.02) {
+      ctx.save();
+      for (let i = 0; i < stars.length; i++) {
+        const st = stars[i];
+        const tw = 0.55 + 0.45 * Math.sin(time * 1.8 + st.phase);
+        ctx.fillStyle = `rgba(236,244,255,${(th.starAlpha * tw * 0.82).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(st.x * W, st.y * H, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 3. Sun or Crescent Moon + Atmospheric Halo
+    const sunX = th.sunPos[0] * W;
+    const sunY = th.sunPos[1] * H;
+    const baseR = Math.min(W, H) * th.sunRadius;
+
+    // Wide atmospheric bloom
+    const haloR = baseR * 8.5;
+    const haloGrad = ctx.createRadialGradient(sunX, sunY, baseR * 0.4, sunX, sunY, haloR);
+    haloGrad.addColorStop(0, rgba(th.sunHalo, 0.52));
+    haloGrad.addColorStop(0.32, rgba(th.sunHalo, 0.18));
+    haloGrad.addColorStop(1, rgba(th.sunHalo, 0));
+    ctx.fillStyle = haloGrad;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, haloR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Horizon solar glow ribbon
+    const horizGlow = ctx.createRadialGradient(sunX, horizonY, 4, sunX, horizonY, W * 0.65);
+    horizGlow.addColorStop(0, rgba(th.sunHalo, 0.36));
+    horizGlow.addColorStop(0.5, rgba(th.haze, 0.14));
+    horizGlow.addColorStop(1, rgba(th.haze, 0));
+    ctx.fillStyle = horizGlow;
+    ctx.fillRect(0, horizonY * 0.45, W, horizonY * 0.6);
+
+    // Sun disc or Crescent Moon
+    ctx.save();
+    if (th.moonMix > 0.55) {
+      // Crisp Crescent Moon rendered via offscreen destination-out compositing
+      moonCtx.clearRect(0, 0, 128, 128);
+      moonCtx.globalCompositeOperation = 'source-over';
+      moonCtx.fillStyle = rgba(th.sunColor, 0.96);
+      moonCtx.beginPath();
+      moonCtx.arc(64, 64, 44, 0, Math.PI * 2);
+      moonCtx.fill();
+
+      moonCtx.globalCompositeOperation = 'destination-out';
+      moonCtx.beginPath();
+      moonCtx.arc(46, 54, 40, 0, Math.PI * 2);
+      moonCtx.fill();
+      moonCtx.globalCompositeOperation = 'source-over';
+
+      const drawSize = baseR * (128 / 44);
+      ctx.drawImage(moonCanvas, sunX - drawSize * 0.5, sunY - drawSize * 0.5, drawSize, drawSize);
+    } else {
+      const discGrad = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, baseR * 1.2);
+      discGrad.addColorStop(0, 'rgba(255,255,252,0.98)');
+      discGrad.addColorStop(0.65, rgba(th.sunColor, 0.92));
+      discGrad.addColorStop(1, rgba(th.sunHalo, 0));
+      ctx.fillStyle = discGrad;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, baseR * 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 4. Layered Atmospheric Clouds
+    for (let i = 0; i < clouds.length; i++) {
+      const c = clouds[i];
+      const cx = c.x * W;
+      const cy = c.y * H;
+      const cw = W * 0.28 * c.scale;
+      const ch = H * 0.028 * c.scale;
+
+      // Soft shaded cloud underside
+      const cGrad = ctx.createLinearGradient(cx, cy - ch, cx, cy + ch * 0.9);
+      cGrad.addColorStop(0, rgba(th.cloudLight, 0.62));
+      cGrad.addColorStop(0.55, rgba(mixRGB(th.cloudLight, th.cloudShadow, 0.45), 0.44));
+      cGrad.addColorStop(1, rgba(th.cloudShadow, 0.06));
+      ctx.fillStyle = cGrad;
+
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, cw * 0.52, ch * 0.68, 0, 0, Math.PI * 2);
+      for (let l = 0; l < c.lobes; l++) {
+        const frac = (l / (c.lobes - 1)) - 0.5;
+        const lx = cx + frac * cw * 0.72;
+        const ly = cy - Math.cos(frac * Math.PI) * ch * 0.52 + Math.sin(c.seed + l) * ch * 0.14;
+        const rx = cw * (0.24 + (1 - Math.abs(frac)) * 0.14);
+        const ry = ch * (0.48 + (1 - Math.abs(frac)) * 0.44);
+        ctx.moveTo(lx + rx, ly);
+        ctx.ellipse(lx, ly, rx, ry, 0, 0, Math.PI * 2);
+      }
+      ctx.fill();
+    }
+
+    // 5. Distant Gliding Seabirds
+    ctx.strokeStyle = rgba(th.silNear, 0.68);
+    ctx.lineWidth = 1.25;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < birds.length; i++) {
+      const b = birds[i];
+      const bx = b.x * W;
+      const by = b.y * H;
+      const wing = Math.sin(time * b.flapSpeed + b.phase) * b.size * 0.52;
+      ctx.beginPath();
+      ctx.moveTo(bx - b.size, by + wing * 0.4);
+      ctx.quadraticCurveTo(bx - b.size * 0.45, by - Math.abs(wing) - 1.2, bx, by);
+      ctx.quadraticCurveTo(bx + b.size * 0.45, by - Math.abs(wing) - 1.2, bx + b.size, by + wing * 0.4);
+      ctx.stroke();
+    }
+  }
+
+  /* ============================================================================
+     9. 10 DISTINCT COASTAL SILHOUETTES ALONG THE HORIZON
+     ============================================================================ */
+  function drawCoastalSilhouette(horizonY) {
+    const spotId = SPOTS[selectedSpotIdx].id;
+    const th = activeTheme;
+    const shiftFar = (coastScroll * 0.35) % W;
+    const shiftNear = (coastScroll * 0.75) % W;
+    const hBase = horizonY + 1;
+
+    ctx.save();
+    // Clip above horizon so silhouettes sit crisply on the waterline
+    ctx.beginPath();
+    ctx.rect(0, 0, W, hBase);
+    ctx.clip();
+
+    const drawTiled = (shift, drawFn) => {
+      for (let tile = -1; tile <= 1; tile++) {
+        ctx.save();
+        ctx.translate(tile * W - shift, 0);
+        drawFn();
+        ctx.restore();
+      }
+    };
+
+    if (spotId === 'pipeline') {
+      // Oahu Ko'olau fluted mountain ridge + swaying shoreline palms (strictly periodic)
+      ctx.fillStyle = rgba(th.silFar, 0.72);
+      drawTiled(shiftFar, () => {
+        ctx.beginPath();
+        ctx.moveTo(0, hBase);
+        for (let i = 0; i <= 32; i++) {
+          const u = i / 32;
+          const x = u * W;
+          const ridge = Math.sin(u * Math.PI * 4) * 18 + Math.cos(u * Math.PI * 6) * 11 + Math.sin(u * Math.PI * 10) * 5;
+          ctx.lineTo(x, hBase - Math.max(8, 28 + ridge));
+        }
+        ctx.lineTo(W, hBase);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      ctx.fillStyle = rgba(th.silNear, 0.88);
+      drawTiled(shiftNear, () => {
+        // Low sandy North Shore tree line (strictly periodic)
+        ctx.beginPath();
+        ctx.moveTo(0, hBase);
+        for (let i = 0; i <= 24; i++) {
+          const u = i / 24;
+          const x = u * W;
+          ctx.lineTo(x, hBase - (7 + Math.sin(u * Math.PI * 6) * 2.8));
+        }
+        ctx.lineTo(W, hBase);
+        ctx.closePath();
+        ctx.fill();
+
+        // Silhouetted Palm Trees
+        const palmXs = [0.12, 0.18, 0.31, 0.54, 0.61, 0.78, 0.84, 0.92];
+        for (let i = 0; i < palmXs.length; i++) {
+          const px = palmXs[i] * W;
+          const ph = 18 + (i % 3) * 6;
+          const lean = (i % 2 === 0 ? 1 : -1) * (5 + (i % 3) * 2);
+          const topX = px + lean;
+          const topY = hBase - 6 - ph;
+          ctx.strokeStyle = rgba(th.silNear, 0.92);
+          ctx.lineWidth = 2.1;
+          ctx.beginPath();
+          ctx.moveTo(px, hBase - 4);
+          ctx.quadraticCurveTo(px + lean * 0.35, hBase - 6 - ph * 0.55, topX, topY);
+          ctx.stroke();
+
+          // Fronds
+          ctx.lineWidth = 1.25;
+          for (let f = -2; f <= 2; f++) {
+            const ang = -Math.PI * 0.5 + f * 0.52;
+            const fx = topX + Math.cos(ang) * 10;
+            const fy = topY + Math.sin(ang) * 6 + 3.5;
+            ctx.beginPath();
+            ctx.moveTo(topX, topY);
+            ctx.quadraticCurveTo(topX + Math.cos(ang) * 5, topY + Math.sin(ang) * 5 - 1.5, fx, fy);
+            ctx.stroke();
+          }
+        }
+      });
+    } else if (spotId === 'teahupoo') {
+      // Dramatic jagged Tahitian volcanic spires & lush ridges (strictly periodic)
+      ctx.fillStyle = rgba(th.silFar, 0.78);
+      drawTiled(shiftFar, () => {
+        ctx.beginPath();
+        ctx.moveTo(0, hBase);
+        const pts = [
+          [0, 18], [0.09, 44], [0.16, 78], [0.22, 54], [0.29, 92],
+          [0.36, 46], [0.46, 62], [0.54, 34], [0.64, 84], [0.72, 56],
+          [0.80, 96], [0.88, 52], [0.95, 32], [1.0, 18]
+        ];
+        for (const [nx, hh] of pts) ctx.lineTo(nx * W, hBase - hh * (H / 840));
+        ctx.lineTo(W, hBase);
+        ctx.closePath();
+        ctx.fill();
+      });
+      ctx.fillStyle = rgba(th.silNear, 0.88);
+      drawTiled(shiftNear, () => {
+        ctx.beginPath();
+        ctx.moveTo(0, hBase);
+        for (let i = 0; i <= 32; i++) {
+          const u = i / 32;
+          const x = u * W;
+          const h = 15 + Math.abs(Math.sin(u * Math.PI * 3)) * 18 + Math.sin(u * Math.PI * 8) * 3.5;
+          ctx.lineTo(x, hBase - h);
+        }
+        ctx.lineTo(W, hBase);
+        ctx.closePath();
+        ctx.fill();
+      });
+    } else if (spotId === 'nazare') {
+      // Dramatic steep Portuguese headland + iconic Farol da Nazaré lighthouse
+      ctx.fillStyle = rgba(th.silFar, 0.70);
+      drawTiled(shiftFar, () => {
+        ctx.beginPath();
+        ctx.moveTo(0, hBase);
+        ctx.lineTo(0, hBase - 14);
+        ctx.quadraticCurveTo(W * 0.25, hBase - 32, W * 0.55, hBase - 18);
+        ctx.quadraticCurveTo(W * 0.82, hBase - 28, W, hBase - 14);
+        ctx.lineTo(W, hBase);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      ctx.fillStyle = rgba(th.silNear, 0.90);
+      drawTiled(shiftNear, () => {
+        // Sheer promontory cliff
+        const cx = W * 0.68;
+        const cliffH = 54 * (H / 840);
+        ctx.beginPath();
+        ctx.moveTo(W * 0.18, hBase);
+        ctx.lineTo(W * 0.26, hBase - cliffH * 0.65);
+        ctx.lineTo(W * 0.58, hBase - cliffH * 0.92);
+        ctx.lineTo(cx, hBase - cliffH);
+        ctx.lineTo(cx + W * 0.04, hBase - cliffH * 0.35);
+        ctx.lineTo(cx + W * 0.08, hBase);
+        ctx.closePath();
+        ctx.fill();
+
+        // Fort base + Lighthouse tower on the edge
+        const lhX = cx - 8;
+        const lhY = hBase - cliffH;
+        ctx.fillRect(lhX - 10, lhY - 7, 18, 8);
+        ctx.fillRect(lhX - 3, lhY - 22, 6, 16);
+        ctx.beginPath();
+        ctx.moveTo(lhX - 4.5, lhY - 22);
+        ctx.lineTo(lhX, lhY - 27);
+        ctx.lineTo(lhX + 4.5, lhY - 22);
+        ctx.closePath();
+        ctx.fill();
+
+        // Soft lighthouse lantern glow (stronger at dawn/twilight/golden)
+        const glowA = clamp(0.28 + activeTheme.moonMix * 0.65 + (1 - activeTheme.sssStrength) * 0.3, 0.18, 0.95);
+        const lGrad = ctx.createRadialGradient(lhX, lhY - 23, 1, lhX, lhY - 23, 22);
+        lGrad.addColorStop(0, `rgba(255,244,196,${glowA})`);
+        lGrad.addColorStop(1, 'rgba(255,232,160,0)');
+        ctx.fillStyle = lGrad;
+        ctx.beginPath();
+        ctx.arc(lhX, lhY - 23, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = rgba(th.silNear, 0.90);
+      });
+    } else if (spotId === 'mavericks') {
+      // Foggy Northern California coastal cliffs & jagged sea stacks
+      ctx.fillStyle = rgba(th.silFar, 0.65);
+      drawTiled(shiftFar, () => {
+        ctx.beginPath();
+        ctx.moveTo(0, hBase);
+        ctx.lineTo(0, hBase - 26);
+        ctx.quadraticCurveTo(W * 0.22, hBase - 46, W * 0.45, hBase - 34);
+        ctx.quadraticCurveTo(W * 0.72, hBase - 50, W, hBase - 26);
+        ctx.lineTo(W, hBase);
+        ctx.closePath();
+        ctx.fill();
+      });
+      ctx.fillStyle = rgba(th.silNear, 0.88);
+      drawTiled(shiftNear, () => {
+        // Jagged sea stacks jutting out of the cold ocean
+        const stacks = [
+          { x: 0.18, w: 0.07, h: 32 },
+          { x: 0.28, w: 0.04, h: 20 },
+          { x: 0.62, w: 0.09, h: 38 },
+          { x: 0.74, w: 0.05, h: 24 },
+          { x: 0.82, w: 0.035, h: 15 }
+        ];
+        for (const s of stacks) {
+          const sx = s.x * W;
+          const sw = s.w * W;
+          const sh = s.h * (H / 840);
+          ctx.beginPath();
+          ctx.moveTo(sx - sw * 0.5, hBase);
+          ctx.lineTo(sx - sw * 0.32, hBase - sh * 0.82);
+          ctx.lineTo(sx - sw * 0.05, hBase - sh);
+          ctx.lineTo(sx + sw * 0.22, hBase - sh * 0.76);
+          ctx.lineTo(sx + sw * 0.5, hBase);
+          ctx.closePath();
+          ctx.fill();
+        }
+      });
+    } else if (spotId === 'uluwatu') {
+      // Sheer terraced Bali limestone cliffs + clifftop Pura temple silhouette
+      ctx.fillStyle = rgba(th.silFar, 0.72);
+      drawTiled(shiftFar, () => {
+        ctx.beginPath();
+        ctx.moveTo(0, hBase);
+        ctx.lineTo(0, hBase - 24);
+        ctx.lineTo(W * 0.42, hBase - 28);
+        ctx.lineTo(W * 0.50, hBase - 12);
+        ctx.lineTo(W, hBase - 24);
+        ctx.lineTo(W, hBase);
+        ctx.closePath();
+        ctx.fill();
+      });
+      ctx.fillStyle = rgba(th.silNear, 0.90);
+      drawTiled(shiftNear, () => {
+        const ch = 46 * (H / 840);
+        ctx.beginPath();
+        ctx.moveTo(W * 0.06, hBase);
+        ctx.lineTo(W * 0.09, hBase - ch * 0.88);
+        ctx.lineTo(W * 0.46, hBase - ch);
+        ctx.lineTo(W * 0.54, hBase - ch * 0.92);
+        ctx.lineTo(W * 0.58, hBase - ch * 0.42);
+        ctx.lineTo(W * 0.60, hBase);
+        ctx.closePath();
+        ctx.fill();
+
+        // Balinese tiered Pura temple silhouette perched on cliff edge
+        const tx = W * 0.50;
+        const ty = hBase - ch * 0.96;
+        for (let tier = 0; tier < 3; tier++) {
+          const tw = 14 - tier * 3.5;
+          const thh = 4.2;
+          const y0 = ty - tier * 4.6;
+          ctx.beginPath();
+          ctx.moveTo(tx - tw * 0.5, y0);
+          ctx.lineTo(tx, y0 - thh);
+          ctx.lineTo(tx + tw * 0.5, y0);
+          ctx.closePath();
+          ctx.fill();
+        }
+      });
+    } else if (spotId === 'jbay') {
+      // Long sweeping South African golden coastal sand dunes
+      ctx.fillStyle = rgba(th.silFar, 0.68);
+      drawTiled(shiftFar, () => {
+        ctx.beginPath();
+        ctx.moveTo(0, hBase);
+        ctx.lineTo(0, hBase - 18);
+        ctx.bezierCurveTo(W * 0.25, hBase - 42, W * 0.45, hBase - 14, W * 0.72, hBase - 36);
+        ctx.bezierCurveTo(W * 0.86, hBase - 46, W * 0.94, hBase - 24, W, hBase - 18);
+        ctx.lineTo(W, hBase);
+        ctx.closePath();
+        ctx.fill();
+      });
+      ctx.fillStyle = rgba(th.silNear, 0.86);
+      drawTiled(shiftNear, () => {
+        ctx.beginPath();
+        ctx.moveTo(0, hBase);
+        ctx.lineTo(0, hBase - 10);
+        ctx.bezierCurveTo(W * 0.18, hBase - 24, W * 0.36, hBase - 22, W * 0.55, hBase - 9);
+        ctx.bezierCurveTo(W * 0.74, hBase - 26, W * 0.88, hBase - 16, W, hBase - 10);
+        ctx.lineTo(W, hBase);
+        ctx.closePath();
+        ctx.fill();
+      });
+    } else if (spotId === 'malibu') {
+      // Gentle Santa Monica hills + iconic Malibu Pier silhouette
+      ctx.fillStyle = rgba(th.silFar, 0.70);
+      drawTiled(shiftFar, () => {
+        ctx.beginPath();
+        ctx.moveTo(0, hBase);
+        ctx.lineTo(0, hBase - 16);
+        ctx.bezierCurveTo(W * 0.22, hBase - 40, W * 0.48, hBase - 38, W * 0.70, hBase - 20);
+        ctx.bezierCurveTo(W * 0.84, hBase - 30, W * 0.93, hBase - 20, W, hBase - 16);
+        ctx.lineTo(W, hBase);
+        ctx.closePath();
+        ctx.fill();
+      });
+      ctx.fillStyle = rgba(th.silNear, 0.88);
+      ctx.strokeStyle = rgba(th.silNear, 0.88);
+      drawTiled(shiftNear, () => {
+        // Malibu Pier deck & pilings
+        const px0 = W * 0.38;
+        const px1 = W * 0.86;
+        const deckY = hBase - 10;
+        ctx.fillRect(px0, deckY, px1 - px0, 2.4);
+        ctx.lineWidth = 1.6;
+        for (let x = px0 + 4; x <= px1 - 4; x += 13) {
+          ctx.beginPath();
+          ctx.moveTo(x, deckY + 2);
+          ctx.lineTo(x, hBase);
+          ctx.stroke();
+        }
+        // Twin iconic pier towers at end
+        ctx.fillRect(px1 - 24, deckY - 11, 9, 11);
+        ctx.fillRect(px1 - 11, deckY - 11, 9, 11);
+        ctx.beginPath();
+        ctx.moveTo(px1 - 25, deckY - 11);
+        ctx.lineTo(px1 - 19.5, deckY - 16);
+        ctx.lineTo(px1 - 14, deckY - 11);
+        ctx.moveTo(px1 - 12, deckY - 11);
+        ctx.lineTo(px1 - 6.5, deckY - 16);
+        ctx.lineTo(px1 - 1, deckY - 11);
+        ctx.fill();
+      });
+    } else if (spotId === 'snapper') {
+      // Headland + subtle distant Gold Coast Surfers Paradise skyline
+      ctx.fillStyle = rgba(th.silFar, 0.66);
+      drawTiled(shiftFar, () => {
+        // Distant slender high-rise skyline cluster
+        const towers = [
+          [0.52, 6, 22], [0.545, 7, 30], [0.575, 5, 19], [0.60, 8, 38],
+          [0.635, 6, 26], [0.66, 7, 33], [0.69, 5, 21], [0.715, 6, 27], [0.74, 5, 17]
+        ];
+        for (const [nx, bw, bh] of towers) {
+          ctx.fillRect(nx * W, hBase - bh * (H / 840), bw, bh * (H / 840));
+        }
+      });
+      ctx.fillStyle = rgba(th.silNear, 0.86);
+      drawTiled(shiftNear, () => {
+        // Sweeping Snapper / Greenmount headland
+        ctx.beginPath();
+        ctx.moveTo(0, hBase);
+        ctx.lineTo(0, hBase - 12);
+        ctx.quadraticCurveTo(W * 0.16, hBase - 30, W * 0.34, hBase - 16);
+        ctx.quadraticCurveTo(W * 0.44, hBase - 8, W * 0.50, hBase);
+        ctx.closePath();
+        ctx.fill();
+      });
+    } else if (spotId === 'trestles') {
+      // Golden rolling San Clemente bluffs + iconic coastal train trestle bridge
+      ctx.fillStyle = rgba(th.silFar, 0.72);
+      drawTiled(shiftFar, () => {
+        ctx.beginPath();
+        ctx.moveTo(0, hBase);
+        ctx.lineTo(0, hBase - 20);
+        ctx.bezierCurveTo(W * 0.20, hBase - 42, W * 0.42, hBase - 16, W * 0.65, hBase - 34);
+        ctx.bezierCurveTo(W * 0.82, hBase - 44, W * 0.92, hBase - 24, W, hBase - 20);
+        ctx.lineTo(W, hBase);
+        ctx.closePath();
+        ctx.fill();
+      });
+      ctx.fillStyle = rgba(th.silNear, 0.88);
+      ctx.strokeStyle = rgba(th.silNear, 0.88);
+      drawTiled(shiftNear, () => {
+        // Low coastal berm + rhythmic trestle bridge span
+        const tx0 = W * 0.16;
+        const tx1 = W * 0.84;
+        const bridgeY = hBase - 14;
+        ctx.fillRect(tx0, bridgeY, tx1 - tx0, 2.8);
+        ctx.lineWidth = 1.6;
+        for (let x = tx0 + 6; x <= tx1 - 6; x += 14) {
+          ctx.beginPath();
+          ctx.moveTo(x, bridgeY + 2);
+          ctx.lineTo(x, hBase);
+          // Cross-brace hint
+          ctx.moveTo(x, bridgeY + 3);
+          ctx.lineTo(x + 7, hBase - 2);
+          ctx.stroke();
+        }
+        // Soft sandy beach bluffs framing the trestle
+        ctx.beginPath();
+        ctx.moveTo(0, hBase);
+        ctx.lineTo(0, hBase - 16);
+        ctx.quadraticCurveTo(W * 0.10, hBase - 18, tx0 + 6, bridgeY + 2);
+        ctx.lineTo(tx0 + 6, hBase);
+        ctx.moveTo(tx1 - 6, hBase);
+        ctx.lineTo(tx1 - 6, bridgeY + 2);
+        ctx.quadraticCurveTo(W * 0.92, hBase - 18, W, hBase - 16);
+        ctx.lineTo(W, hBase);
+        ctx.fill();
+      });
+    } else if (spotId === 'hossegor') {
+      // Wide sandy Landes dunes + misty maritime pine silhouettes
+      ctx.fillStyle = rgba(th.silFar, 0.68);
+      drawTiled(shiftFar, () => {
+        ctx.beginPath();
+        ctx.moveTo(0, hBase);
+        ctx.lineTo(0, hBase - 16);
+        ctx.quadraticCurveTo(W * 0.30, hBase - 26, W * 0.58, hBase - 18);
+        ctx.quadraticCurveTo(W * 0.82, hBase - 24, W, hBase - 16);
+        ctx.lineTo(W, hBase);
+        ctx.closePath();
+        ctx.fill();
+      });
+      ctx.fillStyle = rgba(th.silNear, 0.88);
+      drawTiled(shiftNear, () => {
+        // Wide dunes
+        ctx.beginPath();
+        ctx.moveTo(0, hBase);
+        ctx.lineTo(0, hBase - 10);
+        ctx.quadraticCurveTo(W * 0.25, hBase - 18, W * 0.52, hBase - 11);
+        ctx.quadraticCurveTo(W * 0.78, hBase - 19, W, hBase - 10);
+        ctx.lineTo(W, hBase);
+        ctx.closePath();
+        ctx.fill();
+
+        // Maritime pine forest crown silhouettes (strictly periodic)
+        for (let i = 0; i < 28; i++) {
+          const u = (i + 0.5) / 28;
+          const px = u * W;
+          const duneH = 11 + Math.sin(u * Math.PI * 4) * 3.8;
+          const ph = 8 + ((i * 7) % 9);
+          ctx.beginPath();
+          ctx.moveTo(px - 5, hBase - duneH + 2);
+          ctx.lineTo(px, hBase - duneH - ph);
+          ctx.lineTo(px + 5, hBase - duneH + 2);
+          ctx.closePath();
+          ctx.fill();
+        }
+      });
+    }
+
+    // Horizon atmospheric haze softening the silhouette base
+    const hazeH = 26 + activeTheme.mistAlpha * 42;
+    const hGrad = ctx.createLinearGradient(0, hBase - hazeH, 0, hBase);
+    hGrad.addColorStop(0, rgba(th.haze, 0));
+    hGrad.addColorStop(1, rgba(th.haze, activeTheme.mistAlpha * 1.15));
+    ctx.fillStyle = hGrad;
+    ctx.fillRect(0, hBase - hazeH, W, hazeH + 1);
+
+    ctx.restore();
+  }
+
+  /* ============================================================================
+     10. HERO WAVE FACE, SSS GLOW, CURLING LIP, WHITEWATER & FOREGROUND OCEAN
+     ============================================================================ */
+  function drawDistantOceanStrip(horizonY) {
+    const th = activeTheme;
+    const stripBottom = H * 0.54;
+    const dGrad = ctx.createLinearGradient(0, horizonY, 0, stripBottom);
+    dGrad.addColorStop(0, rgb(th.horizonSea));
+    dGrad.addColorStop(0.55, rgb(mixRGB(th.horizonSea, th.deep, 0.52)));
+    dGrad.addColorStop(1, rgb(th.deep));
+    ctx.fillStyle = dGrad;
+    ctx.fillRect(0, horizonY, W, stripBottom - horizonY);
+
+    // Subtle distant swell texture lines & sun/moon horizon sheen
+    const sunX = th.sunPos[0] * W;
+    const sheen = ctx.createRadialGradient(sunX, horizonY + 4, 4, sunX, horizonY + 10, W * 0.42);
+    sheen.addColorStop(0, rgba(th.reflectColor, 0.36 * th.reflectStrength));
+    sheen.addColorStop(1, rgba(th.reflectColor, 0));
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, horizonY, W, 44);
+
+    // Delicate shimmering horizon ripples
+    ctx.save();
+    for (let i = 0; i < 6; i++) {
+      const ry = horizonY + 5 + i * 9;
+      const alpha = (0.14 - i * 0.018) * th.reflectStrength;
+      const rw = W * (0.28 - i * 0.02);
+      const rx = sunX + Math.sin(time * 0.9 + i * 1.6) * 20;
+      const rg = ctx.createLinearGradient(rx - rw, ry, rx + rw, ry);
+      rg.addColorStop(0, rgba(th.reflectColor, 0));
+      rg.addColorStop(0.5, rgba(th.reflectColor, alpha));
+      rg.addColorStop(1, rgba(th.reflectColor, 0));
+      ctx.fillStyle = rg;
+      ctx.fillRect(rx - rw, ry, rw * 2, 1.3);
+    }
+    ctx.restore();
+  }
+
+  function drawMainWaveFace(horizonY) {
+    const th = activeTheme;
+    const wv = th.wave;
+    const steps = 46;
+    const breakX = W * breakXFrac;
+
+    // Sample crest & trough arrays once
+    const xs = new Float32Array(steps + 1);
+    const crestYs = new Float32Array(steps + 1);
+    const troughYs = new Float32Array(steps + 1);
+    let minCrestY = H;
+    let maxTroughY = 0;
+
+    for (let i = 0; i <= steps; i++) {
+      const x = (i / steps) * W;
+      const cy = getWaveCrestY(x, time);
+      const ty = getWaveTroughY(x, time);
+      xs[i] = x;
+      crestYs[i] = cy;
+      troughYs[i] = ty;
+      if (cy < minCrestY) minCrestY = cy;
+      if (ty > maxTroughY) maxTroughY = ty;
+    }
+
+    // 1. Main Wave Body Polygon with realistic multi-stop depth gradient
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(xs[0], crestYs[0]);
+    for (let i = 1; i <= steps; i++) ctx.lineTo(xs[i], crestYs[i]);
+    for (let i = steps; i >= 0; i--) ctx.lineTo(xs[i], troughYs[i] + 18);
+    ctx.closePath();
+
+    const faceGrad = ctx.createLinearGradient(0, minCrestY, 0, maxTroughY);
+    faceGrad.addColorStop(0, rgb(th.sss));
+    faceGrad.addColorStop(0.14, rgb(mixRGB(th.sss, th.upper, 0.55)));
+    faceGrad.addColorStop(0.32, rgb(th.upper));
+    faceGrad.addColorStop(0.62, rgb(th.mid));
+    faceGrad.addColorStop(0.90, rgb(th.deep));
+    faceGrad.addColorStop(1, rgb(th.fgTop));
+    ctx.fillStyle = faceGrad;
+    ctx.fill();
+
+    // Clip all wave-face textures strictly inside the wave silhouette
+    ctx.clip();
+
+    // 2. Feathered Subsurface Scattering (SSS) Glow band along thin upper wave crest
+    const sssDepth = (maxTroughY - minCrestY) * 0.34;
+    const sssGrad = ctx.createLinearGradient(0, minCrestY, 0, minCrestY + sssDepth);
+    sssGrad.addColorStop(0, rgba(th.sss, clamp(0.76 * th.sssStrength, 0.32, 0.92)));
+    sssGrad.addColorStop(0.38, rgba(th.sss, clamp(0.30 * th.sssStrength, 0.12, 0.48)));
+    sssGrad.addColorStop(1, rgba(th.sss, 0));
+    ctx.fillStyle = sssGrad;
+    ctx.fillRect(0, minCrestY - 4, W, sssDepth + 8);
+
+    // 3. Sun/Moon Specular Sheen sweeping smoothly across the glossy concave face
+    const sunX = th.sunPos[0] * W;
+    const faceMidY = (minCrestY + maxTroughY) * 0.50;
+    const specGrad = ctx.createRadialGradient(
+      sunX, minCrestY + (maxTroughY - minCrestY) * 0.24, 12,
+      sunX, faceMidY, W * 0.62
+    );
+    specGrad.addColorStop(0, rgba(th.reflectColor, 0.24 * th.reflectStrength));
+    specGrad.addColorStop(0.48, rgba(th.sss, 0.12 * th.sssStrength));
+    specGrad.addColorStop(1, rgba(th.reflectColor, 0));
+    ctx.fillStyle = specGrad;
+    ctx.fillRect(0, minCrestY, W, maxTroughY - minCrestY + 20);
+
+    // 4. Silky Concave Hydrodynamic Water Flow Contours (organic curved swell ribbons)
+    const spacing = 46;
+    const offset = waveScroll % spacing;
+    ctx.lineCap = 'round';
+    for (let baseX = -spacing * 2; baseX < W + spacing * 3; baseX += spacing) {
+      const rx = baseX - offset;
+      const idx = clamp(Math.floor((rx / W) * steps), 0, steps);
+      const cY = crestYs[idx];
+      const tY = troughYs[idx];
+      const fh = tY - cY;
+      const curvePull = 34 + wv.steepness * 26;
+
+      // Soft translucent glassy highlight sweeping down-and-forward with wave concavity
+      const ribGrad = ctx.createLinearGradient(rx + 18, cY + fh * 0.08, rx - curvePull, tY);
+      ribGrad.addColorStop(0, rgba(th.reflectColor, 0));
+      ribGrad.addColorStop(0.28, rgba(th.reflectColor, 0.11 * th.reflectStrength));
+      ribGrad.addColorStop(0.68, rgba(th.sss, 0.065 * th.sssStrength));
+      ribGrad.addColorStop(1, rgba(th.deep, 0));
+      ctx.strokeStyle = ribGrad;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(rx + 26, cY + fh * 0.07);
+      ctx.bezierCurveTo(
+        rx + 2, cY + fh * 0.34,
+        rx - curvePull * 0.62, cY + fh * 0.68,
+        rx - curvePull * 1.45, tY + 6
+      );
+      ctx.stroke();
+
+      // Subtle shaded water trough crease beside it (soft, never harsh stripes)
+      const shGrad = ctx.createLinearGradient(rx + 8, cY + fh * 0.2, rx - curvePull * 1.3, tY);
+      shGrad.addColorStop(0, rgba(th.deep, 0));
+      shGrad.addColorStop(0.5, rgba(th.deep, 0.13));
+      shGrad.addColorStop(1, rgba(th.deep, 0));
+      ctx.strokeStyle = shGrad;
+      ctx.lineWidth = 6.5;
+      ctx.beginPath();
+      ctx.moveTo(rx + 14, cY + fh * 0.18);
+      ctx.bezierCurveTo(
+        rx - 10, cY + fh * 0.46,
+        rx - curvePull * 0.78, cY + fh * 0.75,
+        rx - curvePull * 1.55, tY + 8
+      );
+      ctx.stroke();
+    }
+
+    // 5. Delicate glassy foam veins pulled upward into the pitching pocket
+    for (let i = 0; i < 11; i++) {
+      const phase = ((time * 0.38 * wv.speed + i * 0.17) % 1);
+      const vx = breakX + phase * W * 0.32;
+      const cY = getWaveCrestY(vx, time);
+      const tY = getWaveTroughY(vx, time);
+      const fh = tY - cY;
+      const alpha = Math.sin(phase * Math.PI) * 0.20;
+      ctx.strokeStyle = rgba(th.foamLit, alpha);
+      ctx.lineWidth = 1.0 + (1 - phase) * 1.4;
+      ctx.beginPath();
+      ctx.moveTo(vx + 36, cY + fh * 0.84);
+      ctx.bezierCurveTo(
+        vx + 12, cY + fh * 0.56,
+        vx - 6, cY + fh * 0.30,
+        vx - 18, cY + fh * 0.08
+      );
+      ctx.stroke();
+    }
+
+    // 6. Deep Concave Barrel Cavern Shadow behind the pitching lip
+    const breakCrestY = getWaveCrestY(breakX, time);
+    const breakTroughY = getWaveTroughY(breakX, time);
+    const breakH = breakTroughY - breakCrestY;
+    const cavernW = W * 0.16 * wv.curlThick;
+    const cavGrad = ctx.createRadialGradient(
+      breakX - cavernW * 0.12, breakCrestY + breakH * 0.40, 6,
+      breakX - cavernW * 0.12, breakCrestY + breakH * 0.44, cavernW * 1.55
+    );
+    cavGrad.addColorStop(0, rgba(mulRGB(th.deep, [0.36, 0.42, 0.52]), 0.88));
+    cavGrad.addColorStop(0.52, rgba(th.deep, 0.46));
+    cavGrad.addColorStop(1, rgba(th.deep, 0));
+    ctx.fillStyle = cavGrad;
+    ctx.fillRect(0, breakCrestY, breakX + cavernW * 1.15, breakH + 10);
+
+    // 7. Fading Surfer Wake Trail etched onto the wave face
+    drawWakeTrail();
+
+    ctx.restore(); // End wave body clip
+
+    // 8. Crisp backlit translucent ridge along the open wave crest
+    ctx.save();
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i <= steps; i++) {
+      if (xs[i] >= breakX - 6) {
+        if (!started) {
+          ctx.moveTo(xs[i], crestYs[i]);
+          started = true;
+        } else {
+          ctx.lineTo(xs[i], crestYs[i]);
+        }
+      }
+    }
+    ctx.strokeStyle = rgba(mixRGB(th.sss, th.foamLit, 0.55), 0.72);
+    ctx.lineWidth = 2.0;
+    ctx.stroke();
+    ctx.restore();
+
+    // 9. Offshore Spindrift Mist Particles feathering off the top lip
+    for (let i = 0; i < mistParticles.length; i++) {
+      const m = mistParticles[i];
+      const lifeRatio = clamp(m.life / m.maxLife, 0, 1);
+      const a = Math.sin(lifeRatio * Math.PI) * m.alpha * 0.78;
+      const mg = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.r);
+      mg.addColorStop(0, rgba(th.foamLit, a));
+      mg.addColorStop(1, rgba(th.foamLit, 0));
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 10. Seamless Organic Pitching Barrel Lip Arch right at breakX
+    drawPitchingLip(breakX, breakCrestY, breakH);
+  }
+
+  function drawPitchingLip(breakX, breakCrestY, breakH) {
+    const th = activeTheme;
+    const thick = th.wave.curlThick;
+    const lipOut = W * 0.082 * thick;
+    const lipDrop = breakH * 0.36 * clamp(thick, 0.8, 1.32);
+
+    ctx.save();
+    // Smooth organic barrel curl tapering seamlessly from the left crest into the tumbling foam
+    ctx.beginPath();
+    ctx.moveTo(0, getWaveCrestY(0, time) - 1);
+    ctx.quadraticCurveTo(
+      breakX * 0.55, breakCrestY - 2,
+      breakX + lipOut * 0.25, breakCrestY - 4 * thick
+    );
+    ctx.bezierCurveTo(
+      breakX + lipOut * 0.92, breakCrestY + lipDrop * 0.08,
+      breakX + lipOut * 1.06, breakCrestY + lipDrop * 0.56,
+      breakX + lipOut * 0.52, breakCrestY + lipDrop
+    );
+    ctx.bezierCurveTo(
+      breakX + lipOut * 0.34, breakCrestY + lipDrop * 0.62,
+      breakX + lipOut * 0.10, breakCrestY + lipDrop * 0.26,
+      breakX - W * 0.04, breakCrestY + lipDrop * 0.22
+    );
+    ctx.lineTo(0, breakCrestY + lipDrop * 0.28);
+    ctx.closePath();
+
+    const lipGrad = ctx.createLinearGradient(breakX - lipOut * 0.5, breakCrestY - 6, breakX + lipOut, breakCrestY + lipDrop);
+    lipGrad.addColorStop(0, rgba(th.sss, 0.88));
+    lipGrad.addColorStop(0.38, rgba(mixRGB(th.sss, th.foamLit, 0.42), 0.92));
+    lipGrad.addColorStop(0.74, rgba(th.foamLit, 0.90));
+    lipGrad.addColorStop(1, rgba(th.foamLit, 0.35));
+    ctx.fillStyle = lipGrad;
+    ctx.fill();
+
+    // Inner bright glassy barrel rib highlight along the underside of the curling lip
+    ctx.strokeStyle = rgba(th.foamLit, 0.62);
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(breakX - W * 0.02, breakCrestY + 1);
+    ctx.bezierCurveTo(
+      breakX + lipOut * 0.68, breakCrestY + lipDrop * 0.14,
+      breakX + lipOut * 0.86, breakCrestY + lipDrop * 0.52,
+      breakX + lipOut * 0.54, breakCrestY + lipDrop * 0.92
+    );
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawWakeTrail() {
+    if (wakePoints.length < 2) return;
+    const th = activeTheme;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (let i = 1; i < wakePoints.length; i++) {
+      const a = wakePoints[i - 1];
+      const b = wakePoints[i];
+      const alpha = clamp(b.alpha, 0, 1);
+      // Outer soft frothy wake
+      ctx.strokeStyle = rgba(th.foamLit, alpha * 0.30);
+      ctx.lineWidth = b.width * 1.85;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+
+      // Inner bright carve line
+      ctx.strokeStyle = rgba(th.foamLit, alpha * 0.68);
+      ctx.lineWidth = Math.max(1.2, b.width * 0.55);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawChasingWhitewater() {
+    const th = activeTheme;
+    const wv = th.wave;
+    const breakX = W * breakXFrac;
+    const breakCrestY = getWaveCrestY(breakX, time);
+    const breakTroughY = getWaveTroughY(breakX, time);
+    const breakH = breakTroughY - breakCrestY;
+
+    ctx.save();
+    const wallRight = breakX + W * 0.048 * wv.curlThick;
+
+    // 1. Crisp, Organic Scalloped Whitewater Mass (Shaded underside volume)
+    const buildFoamContour = (insetX, insetY, phaseShift, ampScale) => {
+      ctx.beginPath();
+      ctx.moveTo(-24, breakTroughY + 14);
+      ctx.lineTo(-24, breakCrestY + breakH * 0.16 + insetY);
+      const segs = 18;
+      for (let i = 0; i <= segs; i++) {
+        const f = i / segs;
+        const px = lerp(-16, wallRight + insetX, f);
+        const crestSlope = lerp(breakCrestY + breakH * 0.18, breakCrestY + breakH * 0.44, Math.pow(f, 1.35));
+        const scallop = (Math.abs(Math.sin(f * Math.PI * 5.5 - time * 3.8 + phaseShift)) * -10
+                      + Math.sin(f * 13 - time * 5.2 + phaseShift) * 3.5) * ampScale;
+        ctx.lineTo(px, crestSlope + insetY + scallop);
+      }
+      // Tumbling front face down into the trough
+      const frontSegs = 8;
+      for (let j = 1; j <= frontSegs; j++) {
+        const g = j / frontSegs;
+        const fx = wallRight + insetX + Math.sin(g * Math.PI) * 16 + g * 28
+                 + Math.sin(g * 9 - time * 6.0 + phaseShift) * 4.5 * ampScale;
+        const fy = lerp(breakCrestY + breakH * 0.44 + insetY, breakTroughY + 6, g);
+        ctx.lineTo(fx, fy);
+      }
+      ctx.lineTo(-24, breakTroughY + 14);
+      ctx.closePath();
+    };
+
+    // Volumetric shaded foam core
+    buildFoamContour(6, 4, 0, 1.0);
+    const coreGrad = ctx.createLinearGradient(0, breakCrestY + breakH * 0.15, wallRight + 30, breakTroughY);
+    coreGrad.addColorStop(0, rgba(th.foamLit, 0.94));
+    coreGrad.addColorStop(0.55, rgba(mixRGB(th.foamLit, th.foamShadow, 0.45), 0.92));
+    coreGrad.addColorStop(1, rgba(th.foamShadow, 0.88));
+    ctx.fillStyle = coreGrad;
+    ctx.fill();
+
+    // Bright sunlit upper billowing ridge layer
+    buildFoamContour(-4, -2, 1.4, 0.85);
+    const litGrad = ctx.createLinearGradient(0, breakCrestY + breakH * 0.12, wallRight, breakTroughY - breakH * 0.18);
+    litGrad.addColorStop(0, rgba(th.foamLit, 0.96));
+    litGrad.addColorStop(0.65, rgba(th.foamLit, 0.72));
+    litGrad.addColorStop(1, rgba(th.foamShadow, 0.18));
+    ctx.fillStyle = litGrad;
+    ctx.fill();
+
+    // 2. Crisp Internal Swirling Foam Folds & Frothy Highlights (no bokeh circles!)
+    ctx.lineCap = 'round';
+    for (let i = 0; i < foamPuffs.length; i++) {
+      const fp = foamPuffs[i];
+      const anim = (fp.u + time * 0.22 * fp.speed) % 1;
+      const px = lerp(-12, wallRight + 16, anim);
+      const topBound = lerp(breakCrestY + breakH * 0.22, breakCrestY + breakH * 0.48, anim);
+      const py = lerp(topBound, breakTroughY - 4, fp.v) + Math.sin(time * 5.0 + fp.phase) * 3.5;
+      const rw = (7 + fp.size * 11) * (1 - anim * 0.25);
+      const rh = 3.2 + fp.size * 4.8;
+
+      // Crisp small frothy crescent / eddy highlight
+      ctx.fillStyle = rgba(th.foamLit, 0.58 * (1 - anim * 0.35));
+      ctx.beginPath();
+      ctx.ellipse(px, py, rw, rh, -0.22, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tiny shadowed fold underneath for crisp 3D froth texture
+      ctx.strokeStyle = rgba(th.foamShadow, 0.34 * (1 - anim * 0.3));
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(px - 1, py + 1.5, rw * 0.65, 0.15, Math.PI * 0.85);
+      ctx.stroke();
+    }
+
+    // 3. Frothy Lacy Wash Apron spreading along the trough ahead of the whitewater
+    const apronW = wallRight + W * 0.30;
+    const apronGrad = ctx.createLinearGradient(0, breakTroughY - 8, apronW, breakTroughY + 12);
+    apronGrad.addColorStop(0, rgba(th.foamLit, 0.86));
+    apronGrad.addColorStop(0.45, rgba(th.foamLit, 0.48));
+    apronGrad.addColorStop(1, rgba(th.foamLit, 0));
+    ctx.fillStyle = apronGrad;
+    ctx.beginPath();
+    ctx.moveTo(-10, breakTroughY + 18);
+    for (let x = -10; x <= apronW; x += 12) {
+      const f = clamp(x / apronW, 0, 1);
+      const ty = getWaveTroughY(x, time);
+      const lace = (Math.sin(x * 0.08 - time * 5.2) * 3.5 + Math.cos(x * 0.19 - time * 3.4) * 2.0) * (1 - f * 0.5);
+      ctx.lineTo(x, ty - 7 * (1 - f) + lace);
+    }
+    ctx.lineTo(apronW, breakTroughY + 18);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crisp lacy foam edge highlight
+    ctx.strokeStyle = rgba(th.foamLit, 0.55);
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let x = 0; x <= apronW * 0.88; x += 12) {
+      const f = clamp(x / apronW, 0, 1);
+      const ty = getWaveTroughY(x, time);
+      const lace = (Math.sin(x * 0.08 - time * 5.2) * 3.5 + Math.cos(x * 0.19 - time * 3.4) * 2.0) * (1 - f * 0.5);
+      if (x === 0) ctx.moveTo(x, ty - 7 * (1 - f) + lace);
+      else ctx.lineTo(x, ty - 7 * (1 - f) + lace);
+    }
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawForegroundOcean() {
+    const th = activeTheme;
+    const tBase = getTroughBaseY();
+    const steps = 36;
+
+    // 1. Deep Glassy Foreground Water Body (Bottom 20%)
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const x = (i / steps) * W;
+      const y = getWaveTroughY(x, time) + 2;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, H + 4);
+    ctx.lineTo(0, H + 4);
+    ctx.closePath();
+
+    const fgGrad = ctx.createLinearGradient(0, tBase, 0, H);
+    fgGrad.addColorStop(0, rgb(th.fgTop));
+    fgGrad.addColorStop(0.5, rgb(mixRGB(th.fgTop, th.fgBot, 0.55)));
+    fgGrad.addColorStop(1, rgb(th.fgBot));
+    ctx.fillStyle = fgGrad;
+    ctx.fill();
+    ctx.clip();
+
+    // 2. Gentle Foreground Swell Ripples
+    for (let layer = 0; layer < 4; layer++) {
+      const frac = (layer + 0.6) / 4.2;
+      const ly = lerp(tBase + 10, H - 6, frac);
+      const amp = 2.6 + layer * 1.4;
+      const freq = 0.015 - layer * 0.002;
+      const spd = (1.6 + layer * 0.45) * th.wave.speed;
+
+      ctx.beginPath();
+      ctx.moveTo(0, H + 4);
+      for (let i = 0; i <= 28; i++) {
+        const x = (i / 28) * W;
+        const y = ly + Math.sin(x * freq - time * spd + layer * 2.1) * amp
+                     + Math.cos(x * freq * 2.1 - time * spd * 1.3) * (amp * 0.4);
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, H + 4);
+      ctx.closePath();
+      ctx.fillStyle = rgba(th.fgBot, 0.22 + layer * 0.07);
+      ctx.fill();
+
+      // Subtle glossy highlight along ripple ridge
+      ctx.strokeStyle = rgba(th.reflectColor, 0.12 * th.reflectStrength);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let i = 0; i <= 28; i++) {
+        const x = (i / 28) * W;
+        const y = ly + Math.sin(x * freq - time * spd + layer * 2.1) * amp
+                     + Math.cos(x * freq * 2.1 - time * spd * 1.3) * (amp * 0.4);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    // 3. Shimmering Sun/Moon Specular Reflection Column
+    const sunX = th.sunPos[0] * W;
+    const glintCount = 26;
+    for (let i = 0; i < glintCount; i++) {
+      const f = i / glintCount;
+      const gy = lerp(tBase + 8, H - 8, f);
+      const shimmer = 0.5 + 0.5 * Math.sin(time * (2.6 + (i % 5) * 0.7) + i * 2.3);
+      const spreadX = Math.sin(time * 1.2 + i * 1.7) * (16 + f * 38);
+      const gw = (18 + f * 58) * (0.45 + shimmer * 0.7);
+      const gh = 1.5 + f * 2.2;
+      const alpha = (0.14 + shimmer * 0.36) * th.reflectStrength * (1 - f * 0.32);
+
+      const gGrad = ctx.createLinearGradient(sunX + spreadX - gw, gy, sunX + spreadX + gw, gy);
+      gGrad.addColorStop(0, rgba(th.reflectColor, 0));
+      gGrad.addColorStop(0.5, rgba(th.reflectColor, alpha));
+      gGrad.addColorStop(1, rgba(th.reflectColor, 0));
+      ctx.fillStyle = gGrad;
+      ctx.fillRect(sunX + spreadX - gw, gy - gh * 0.5, gw * 2, gh);
+    }
+
+    ctx.restore();
+  }
+
+  /* ============================================================================
+     11. REALISTIC SEMI-SHADED SIDE-PROFILE SURFER, BOARD & LEASH
+     ============================================================================ */
+  function drawSurfer() {
+    const th = activeTheme;
+    const sx = W * surfer.xFrac;
+    const sy = surfer.y;
+    const scale = clamp(Math.min(W, H) / 410, 0.85, 1.28);
+
+    // 1. Draw Realistic Leash (behind surfer/board)
+    if (gameState !== 'TUMBLING') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(20, 32, 42, 0.72)';
+      ctx.lineWidth = 1.6 * scale;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      const nodes = surfer.leash;
+      ctx.moveTo(nodes[0].x, nodes[0].y);
+      for (let i = 1; i < nodes.length - 1; i++) {
+        const xc = (nodes[i].x + nodes[i + 1].x) * 0.5;
+        const yc = (nodes[i].y + nodes[i + 1].y) * 0.5;
+        ctx.quadraticCurveTo(nodes[i].x, nodes[i].y, xc, yc);
+      }
+      ctx.lineTo(nodes[nodes.length - 1].x, nodes[nodes.length - 1].y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(sx, sy);
+
+    const rot = gameState === 'TUMBLING' ? surfer.tumbleAngle : surfer.angle + surfer.spinAngle;
+    ctx.rotate(rot);
+    ctx.scale(scale, scale);
+
+    // Subtle board reflection / contact shadow on the wave face when riding
+    if (gameState === 'RIDING' || gameState === 'MENU' || gameState === 'PADDLING') {
+      ctx.fillStyle = 'rgba(4, 18, 28, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(-2, 11, 22, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. Shaped Surfboard (Rocker, Fin, Lit Deck & Shaded Rail)
+    // Thruster tail fin
+    ctx.fillStyle = '#182c38';
+    ctx.beginPath();
+    ctx.moveTo(-17, 7);
+    ctx.quadraticCurveTo(-21, 13, -15, 13.5);
+    ctx.lineTo(-12, 7.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Board body
+    ctx.beginPath();
+    ctx.moveTo(-23, 5.2);
+    ctx.quadraticCurveTo(-2, 9.2, 23, 3.6);
+    ctx.quadraticCurveTo(26.5, 2.2, 24.5, 1.0);
+    ctx.quadraticCurveTo(0, 4.6, -22, 2.6);
+    ctx.closePath();
+    const boardGrad = ctx.createLinearGradient(0, 0, 0, 9);
+    boardGrad.addColorStop(0, '#f7f5ef');
+    boardGrad.addColorStop(0.55, '#dfd9cc');
+    boardGrad.addColorStop(1, '#8ea1ad');
+    ctx.fillStyle = boardGrad;
+    ctx.fill();
+
+    // Subtle colored rail stripe (classic resin tint)
+    ctx.strokeStyle = rgba(th.rimColor, 0.82);
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-21, 3.2);
+    ctx.quadraticCurveTo(0, 5.4, 24, 1.8);
+    ctx.stroke();
+
+    // 3. Surfer Figure
+    const suitDark = '#15202b';
+    const suitMid = '#223342';
+    const skinLit = '#d99e77';
+    const skinShade = '#b27856';
+    const rim = rgba(th.rimColor, 0.72);
+
+    if (gameState === 'PADDLING') {
+      // Prone paddling posture with smooth alternating arm stroke
+      const armCycle = Math.sin(surfer.paddlePhase);
+      // Legs lying along board
+      ctx.strokeStyle = suitDark;
+      ctx.lineWidth = 4.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-18, 2.5);
+      ctx.lineTo(-4, 0.5);
+      ctx.stroke();
+
+      // Torso arched slightly up, looking down the line
+      ctx.fillStyle = suitMid;
+      ctx.beginPath();
+      ctx.moveTo(-5, 2);
+      ctx.quadraticCurveTo(4, -5, 13, -2.5);
+      ctx.lineTo(11, 2.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Paddling arm reaching forward & pulling through water
+      ctx.strokeStyle = skinLit;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(9, -1);
+      ctx.quadraticCurveTo(13 + armCycle * 5, 3 + Math.cos(surfer.paddlePhase) * 3, 7 + armCycle * 9, 6);
+      ctx.stroke();
+
+      // Head looking ahead
+      ctx.fillStyle = skinLit;
+      ctx.beginPath();
+      ctx.arc(15.5, -5.2, 4.1, 0, Math.PI * 2);
+      ctx.fill();
+      // Hair cap
+      ctx.fillStyle = '#1b1d22';
+      ctx.beginPath();
+      ctx.arc(14.8, -6.2, 3.8, Math.PI * 0.88, Math.PI * 2.08);
+      ctx.fill();
+    } else {
+      // Standing athletic surf stance (reactive knee bend, torso lean & air grabs!)
+      const bend = surfer.kneeBend; // 0.25..0.95
+      const crouch = bend * 9.5;
+      const leanX = clamp(-surfer.carveInput * 4.5 + (surfer.speed - 1.0) * 3, -5, 6);
+
+      const hipX = -1.5 + leanX * 0.4;
+      const hipY = -14.5 + crouch * 0.72;
+
+      const backFootX = -11.5, backFootY = 3.2;
+      const frontFootX = 7.5, frontFootY = 3.4;
+
+      const backKneeX = -6.5 + bend * 2.5;
+      const backKneeY = -4.5 + crouch * 0.55;
+      const frontKneeX = 8.5 + bend * 3.0;
+      const frontKneeY = -4.8 + crouch * 0.52;
+
+      const shoulderX = hipX + 3.2 + leanX * 0.65;
+      const shoulderY = hipY - 12.2 + crouch * 0.22;
+
+      const headX = shoulderX + 2.4;
+      const headY = shoulderY - 5.2;
+
+      // Back Leg (shaded slightly darker for depth)
+      ctx.strokeStyle = suitDark;
+      ctx.lineWidth = 4.6;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(hipX - 1.5, hipY);
+      ctx.lineTo(backKneeX, backKneeY);
+      ctx.lineTo(backFootX, backFootY);
+      ctx.stroke();
+
+      // Front Leg
+      ctx.strokeStyle = suitMid;
+      ctx.lineWidth = 4.8;
+      ctx.beginPath();
+      ctx.moveTo(hipX + 1.5, hipY);
+      ctx.lineTo(frontKneeX, frontKneeY);
+      ctx.lineTo(frontFootX, frontFootY);
+      ctx.stroke();
+
+      // Back Arm (trailing counterbalance OR grab!)
+      ctx.strokeStyle = skinShade;
+      ctx.lineWidth = 3.1;
+      ctx.beginPath();
+      ctx.moveTo(shoulderX - 1, shoulderY + 1);
+      if (surfer.trickType === 'tail') {
+        ctx.quadraticCurveTo(shoulderX - 12, hipY + 2, -16, 3.2);
+      } else if (surfer.trickType === 'stalefish') {
+        ctx.quadraticCurveTo(hipX - 6, hipY + 6, -3, 4.5);
+      } else {
+        const backArmLift = -surfer.carveInput * 6;
+        ctx.quadraticCurveTo(shoulderX - 9, shoulderY + 4 + backArmLift * 0.5, shoulderX - 15, shoulderY + 7 + backArmLift);
+      }
+      ctx.stroke();
+
+      // Sculpted Torso (Wetsuit silhouette)
+      ctx.fillStyle = suitMid;
+      ctx.beginPath();
+      ctx.moveTo(hipX - 3.6, hipY + 1);
+      ctx.quadraticCurveTo(hipX - 4.2, (hipY + shoulderY) * 0.5, shoulderX - 4.0, shoulderY);
+      ctx.lineTo(shoulderX + 4.4, shoulderY + 0.5);
+      ctx.quadraticCurveTo(hipX + 4.6, (hipY + shoulderY) * 0.55, hipX + 3.8, hipY + 1);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sun/Moon rim light along surfer's upper back & shoulder
+      ctx.strokeStyle = rim;
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(hipX - 3.2, hipY - 1);
+      ctx.quadraticCurveTo(hipX - 3.6, (hipY + shoulderY) * 0.5, shoulderX - 3.2, shoulderY - 0.5);
+      ctx.lineTo(shoulderX + 2.5, shoulderY - 0.4);
+      ctx.stroke();
+
+      // Front Arm (leading down the line OR reaching to grab rail!)
+      ctx.strokeStyle = skinLit;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(shoulderX + 2.5, shoulderY + 1.2);
+      if (surfer.trickType === 'indy') {
+        ctx.quadraticCurveTo(shoulderX + 9, hipY + 5, 2, 4.2);
+      } else if (surfer.trickType === 'stalefish' || surfer.trickType === 'tail') {
+        ctx.quadraticCurveTo(shoulderX + 12, shoulderY - 4, shoulderX + 18, shoulderY - 7);
+      } else {
+        const leadLift = surfer.carveInput * 5;
+        ctx.quadraticCurveTo(shoulderX + 10, shoulderY + 1 + leadLift * 0.5, shoulderX + 16, shoulderY - 2 + leadLift);
+      }
+      ctx.stroke();
+
+      // Head & Hair
+      ctx.fillStyle = skinLit;
+      ctx.beginPath();
+      ctx.arc(headX, headY, 4.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#1b1d22';
+      ctx.beginPath();
+      ctx.arc(headX - 0.8, headY - 1.0, 3.85, Math.PI * 0.82, Math.PI * 2.02);
+      ctx.fill();
+
+      // Subtle rim highlight on head
+      ctx.strokeStyle = rim;
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.arc(headX, headY, 4.1, -Math.PI * 0.65, -Math.PI * 0.1);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawSprayAndCallouts() {
+    const th = activeTheme;
+
+    // 1. Dynamic Water Spray Droplets
+    for (let i = 0; i < sprayParticles.length; i++) {
+      const p = sprayParticles[i];
+      const lifeRatio = clamp(p.life / p.maxLife, 0, 1);
+      const a = lifeRatio * p.alpha;
+      ctx.fillStyle = rgba(th.foamLit, a);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * (0.55 + lifeRatio * 0.55), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. Subtle Atmospheric Sea Mist Veil (heavier at Nazaré / Mavericks / Dawn)
+    if (th.mistAlpha > 0.12) {
+      const mGrad = ctx.createLinearGradient(0, H * 0.28, 0, H * 0.72);
+      mGrad.addColorStop(0, rgba(th.haze, 0));
+      mGrad.addColorStop(0.5, rgba(th.haze, th.mistAlpha * 0.24));
+      mGrad.addColorStop(1, rgba(th.haze, 0));
+      ctx.fillStyle = mGrad;
+      ctx.fillRect(0, H * 0.28, W, H * 0.44);
+    }
+
+    // 3. Whisper-soft Floating Flow Callouts
+    if (callouts.length > 0) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif';
+      for (let i = 0; i < callouts.length; i++) {
+        const c = callouts[i];
+        const p = c.life / c.maxLife;
+        const alpha = p > 0.8 ? (1 - p) / 0.2 : clamp(p / 0.55, 0, 1);
+        ctx.fillStyle = `rgba(0, 12, 22, ${(alpha * 0.35).toFixed(3)})`;
+        ctx.fillText(c.text, c.x, c.y + 1.5);
+        ctx.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.94).toFixed(3)})`;
+        ctx.fillText(c.text, c.x, c.y);
+      }
+      ctx.restore();
+    }
+  }
+
+  function render() {
+    const horizonY = getHorizonY();
+    drawSkyAndCelestial(horizonY);
+    drawCoastalSilhouette(horizonY);
+    drawDistantOceanStrip(horizonY);
+    drawMainWaveFace(horizonY);
+    drawSurfer();
+    drawChasingWhitewater();
+    drawForegroundOcean();
+    drawSprayAndCallouts();
+  }
+
+  /* ============================================================================
+     12. UI BINDINGS & SELECTOR MENUS
+     ============================================================================ */
+  const hudEl = document.getElementById('hud');
+  const menuOverlayEl = document.getElementById('menuOverlay');
+  const spotsCarouselEl = document.getElementById('spotsCarousel');
+  const todGridEl = document.getElementById('todGrid');
+  const playBtnEl = document.getElementById('playBtn');
+  const hudSpotBtnEl = document.getElementById('hudSpotBtn');
+  const hudMenuBtnEl = document.getElementById('hudMenuBtn');
+  const hudMuteBtnEl = document.getElementById('hudMuteBtn');
+  const menuMuteBtnEl = document.getElementById('menuMuteBtn');
+  const hudSpotDotEl = document.getElementById('hudSpotDot');
+  const hudSpotNameEl = document.getElementById('hudSpotName');
+  const hudSpotSubEl = document.getElementById('hudSpotSub');
+  const hudScoreEl = document.getElementById('hudScore');
+  const hudDistEl = document.getElementById('hudDist');
+  const overlaySpotSubtitleEl = document.getElementById('overlaySpotSubtitle');
+  const spotCounterEl = document.getElementById('spotCounter');
+  const todActiveLabelEl = document.getElementById('todActiveLabel');
+
+  function syncMuteIcons() {
+    const svgHTML = audio.muted
+      ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>'
+      : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>';
+    document.getElementById('muteIcon').innerHTML = svgHTML;
+    document.getElementById('menuMuteIcon').innerHTML = svgHTML;
+  }
+
+  function toggleMute() {
+    audio.unlock();
+    audio.setMuted(!audio.muted);
+    syncMuteIcons();
+  }
+
+  hudMuteBtnEl.addEventListener('click', toggleMute);
+  menuMuteBtnEl.addEventListener('click', toggleMute);
+
+  function selectSpot(idx, scrollIntoView = false) {
+    selectedSpotIdx = clamp(idx, 0, SPOTS.length - 1);
+    const spot = SPOTS[selectedSpotIdx];
+    const tod = TIMES_OF_DAY[selectedTodIdx];
+    targetTheme = computeTargetTheme(spot, tod);
+
+    // Update UI
+    const cards = spotsCarouselEl.querySelectorAll('.spot-card');
+    cards.forEach((el, i) => {
+      const active = i === selectedSpotIdx;
+      el.classList.toggle('active', active);
+      el.setAttribute('aria-selected', String(active));
+      if (active && scrollIntoView) {
+        el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+    });
+
+    hudSpotDotEl.style.background = spot.dotColor;
+    hudSpotDotEl.style.color = spot.dotColor;
+    hudSpotNameEl.textContent = spot.name;
+    hudSpotSubEl.textContent = `${spot.shortLoc} · ${tod.shortName}`;
+    overlaySpotSubtitleEl.textContent = `${spot.name} · ${spot.location}`;
+    spotCounterEl.textContent = `${selectedSpotIdx + 1} / ${SPOTS.length} · Swipe`;
+  }
+
+  function selectTod(idx) {
+    selectedTodIdx = clamp(idx, 0, TIMES_OF_DAY.length - 1);
+    const spot = SPOTS[selectedSpotIdx];
+    const tod = TIMES_OF_DAY[selectedTodIdx];
+    targetTheme = computeTargetTheme(spot, tod);
+
+    const btns = todGridEl.querySelectorAll('.tod-btn');
+    btns.forEach((el, i) => {
+      const active = i === selectedTodIdx;
+      el.classList.toggle('active', active);
+      el.setAttribute('aria-checked', String(active));
+    });
+
+    hudSpotSubEl.textContent = `${spot.shortLoc} · ${tod.shortName}`;
+    todActiveLabelEl.textContent = tod.name;
+  }
+
+  function buildMenus() {
+    // 10 Famous Surf Spots cards
+    SPOTS.forEach((spot, i) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'spot-card' + (i === selectedSpotIdx ? ' active' : '');
+      card.setAttribute('role', 'option');
+      card.setAttribute('aria-selected', String(i === selectedSpotIdx));
+      card.innerHTML = `
+        <div class="spot-card-top">
+          <span class="spot-card-name">${spot.name}</span>
+          <span class="spot-swatch" style="background:${spot.swatch}"></span>
+        </div>
+        <div class="spot-card-loc">${spot.location}</div>
+        <div class="spot-card-desc">${spot.tagline}</div>
+        <div class="spot-card-bars">
+          <span>${spot.sizeLabel}</span>
+          <span>·</span>
+          <span>${spot.speedLabel}</span>
+        </div>
+      `;
+      card.addEventListener('click', () => {
+        audio.unlock();
+        selectSpot(i, true);
+      });
+      spotsCarouselEl.appendChild(card);
+    });
+
+    // 4 Time of Day buttons
+    TIMES_OF_DAY.forEach((tod, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tod-btn' + (i === selectedTodIdx ? ' active' : '');
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', String(i === selectedTodIdx));
+      btn.innerHTML = `
+        <span class="tod-swatch" style="background:${tod.swatch}"></span>
+        <span class="tod-name">${tod.shortName}</span>
+      `;
+      btn.addEventListener('click', () => {
+        audio.unlock();
+        selectTod(i);
+      });
+      todGridEl.appendChild(btn);
+    });
+
+    selectSpot(selectedSpotIdx, false);
+    selectTod(selectedTodIdx);
+  }
+
+  function openMenu() {
+    gameState = 'MENU';
+    menuOverlayEl.classList.remove('hidden');
+    hudEl.classList.add('dimmed');
+    playBtnEl.textContent = hasStartedOnce ? 'Back to the Wave' : 'Paddle Out';
+    hidePrompt();
+  }
+
+  function startOrResumeGame() {
+    audio.unlock();
+    menuOverlayEl.classList.add('hidden');
+    hudEl.classList.remove('dimmed');
+    if (!hasStartedOnce) {
+      hasStartedOnce = true;
+      resetToPaddleIn();
+    } else {
+      resetToPaddleIn();
+    }
+  }
+
+  playBtnEl.addEventListener('click', startOrResumeGame);
+  hudMenuBtnEl.addEventListener('click', openMenu);
+  hudSpotBtnEl.addEventListener('click', openMenu);
+
+  buildMenus();
+  syncMuteIcons();
+  // Initialize surfer position cleanly on frame 0
+  surfer.y = lerp(getWaveCrestY(W * 0.56, 0), getWaveTroughY(W * 0.56, 0), 0.45);
+  initLeash();
+
+  /* ============================================================================
+     13. 60FPS DELTA-TIME ANIMATION LOOP
+     ============================================================================ */
+  let lastTs = performance.now();
+
+  function loop(ts) {
+    const rawDt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    const dt = Math.min(rawDt, 0.05); // Cap dt on tab resume
+
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
