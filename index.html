@@ -38,6 +38,14 @@
     width: 100%;
     height: 100dvh;
     overflow: hidden;
+    margin: 0 auto;
+    transition: width 0.22s ease, box-shadow 0.22s ease;
+  }
+
+  #app.vertical-mode {
+    width: min(100vw, calc(100dvh * 9 / 16));
+    height: 100dvh;
+    box-shadow: 0 0 64px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.11);
   }
 
   canvas#gameCanvas {
@@ -171,16 +179,16 @@
     background: rgba(255, 255, 255, 0.2);
   }
 
-  .hud-actions {
+  .hud-actions, .overlay-header-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     pointer-events: auto;
   }
 
   .icon-btn {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     border: 1px solid rgba(255, 255, 255, 0.16);
     background: rgba(8, 20, 30, 0.36);
@@ -193,7 +201,7 @@
     cursor: pointer;
     padding: 0;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
-    transition: transform 0.16s ease, background 0.2s ease;
+    transition: transform 0.16s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   }
 
   .icon-btn:hover {
@@ -204,9 +212,16 @@
     transform: scale(0.92);
   }
 
+  .icon-btn.active-toggle {
+    border-color: rgba(124, 246, 228, 0.72);
+    background: rgba(26, 72, 82, 0.54);
+    color: #96fff0;
+    box-shadow: 0 0 14px rgba(100, 240, 224, 0.28);
+  }
+
   .icon-btn svg {
-    width: 18px;
-    height: 18px;
+    width: 17px;
+    height: 17px;
     stroke: currentColor;
     stroke-width: 1.9;
     fill: none;
@@ -820,14 +835,28 @@
       </div>
 
       <div class="hud-actions">
-        <button class="icon-btn" id="hudMuteBtn" type="button" aria-label="Toggle ocean audio">
+        <button class="icon-btn" id="hudOrientBtn" type="button" aria-label="Toggle vertical 9:16 view" title="Vertical 9:16 Mode">
+          <svg id="orientIcon" viewBox="0 0 24 24">
+            <rect x="7" y="2.5" width="10" height="19" rx="2.2"></rect>
+            <line x1="11" y1="18.2" x2="13" y2="18.2"></line>
+          </svg>
+        </button>
+        <button class="icon-btn" id="hudFsBtn" type="button" aria-label="Toggle full screen" title="Full Screen">
+          <svg id="fsIcon" viewBox="0 0 24 24">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
+        <button class="icon-btn" id="hudMuteBtn" type="button" aria-label="Toggle ocean audio" title="Mute / Unmute">
           <svg id="muteIcon" viewBox="0 0 24 24">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
             <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
           </svg>
         </button>
-        <button class="icon-btn" id="hudMenuBtn" type="button" aria-label="Open surf spots and lighting menu">
+        <button class="icon-btn" id="hudMenuBtn" type="button" aria-label="Open surf spots and lighting menu" title="Surf Spots & Lighting">
           <svg viewBox="0 0 24 24">
             <line x1="4" y1="7" x2="20" y2="7"></line>
             <line x1="4" y1="12" x2="20" y2="12"></line>
@@ -878,13 +907,29 @@
         <h1 class="brand-title">Endless Swell</h1>
         <p class="brand-sub" id="overlaySpotSubtitle">Pipeline · Oahu, Hawaii</p>
       </div>
-      <button class="icon-btn" id="menuMuteBtn" type="button" aria-label="Toggle ocean audio">
-        <svg id="menuMuteIcon" viewBox="0 0 24 24">
-          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-        </svg>
-      </button>
+      <div class="overlay-header-actions">
+        <button class="icon-btn" id="menuOrientBtn" type="button" aria-label="Toggle vertical 9:16 view" title="Vertical 9:16 Mode">
+          <svg id="menuOrientIcon" viewBox="0 0 24 24">
+            <rect x="7" y="2.5" width="10" height="19" rx="2.2"></rect>
+            <line x1="11" y1="18.2" x2="13" y2="18.2"></line>
+          </svg>
+        </button>
+        <button class="icon-btn" id="menuFsBtn" type="button" aria-label="Toggle full screen" title="Full Screen">
+          <svg id="menuFsIcon" viewBox="0 0 24 24">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
+        <button class="icon-btn" id="menuMuteBtn" type="button" aria-label="Toggle ocean audio" title="Mute / Unmute">
+          <svg id="menuMuteIcon" viewBox="0 0 24 24">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </button>
+      </div>
     </div>
 
     <div class="overlay-sheet">
@@ -1362,6 +1407,137 @@
     cx.fillStyle = g; cx.fillRect(0, 0, w, h);
   }).tex;
 
+  // Pre-baked organic multi-lobed billowing sea-foam puff (zero per-frame blur!)
+  const foamPuffTex = makeCanvasTex(128, 128, (cx, w, h) => {
+    const lobes = [
+      [64, 64, 42, 0.86], [42, 58, 30, 0.72], [86, 62, 32, 0.74],
+      [56, 42, 28, 0.78], [76, 44, 25, 0.70], [48, 82, 26, 0.60],
+      [78, 82, 28, 0.62], [30, 70, 20, 0.48], [98, 70, 20, 0.48],
+      [64, 30, 20, 0.54], [46, 48, 16, 0.52], [82, 50, 18, 0.56],
+      [62, 74, 22, 0.50], [70, 56, 18, 0.65]
+    ];
+    for (let i = 0; i < lobes.length; i++) {
+      const [x, y, r, a] = lobes[i];
+      const g = cx.createRadialGradient(x, y, r * 0.08, x, y, r);
+      g.addColorStop(0, `rgba(255,255,255,${a})`);
+      g.addColorStop(0.52, `rgba(255,255,255,${a * 0.56})`);
+      g.addColorStop(0.84, `rgba(255,255,255,${a * 0.14})`);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      cx.fillStyle = g;
+      cx.beginPath(); cx.arc(x, y, r, 0, Math.PI * 2); cx.fill();
+    }
+    // Fine aerated bubble speckles inside the puff
+    for (let i = 0; i < 28; i++) {
+      const ang = (i * 2.39996);
+      const rad = 10 + ((i * 19) % 34);
+      const bx = 64 + Math.cos(ang) * rad, by = 64 + Math.sin(ang) * rad;
+      const br = 2.5 + (i % 4) * 1.6;
+      const g = cx.createRadialGradient(bx, by, 0, bx, by, br);
+      g.addColorStop(0, 'rgba(255,255,255,0.68)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      cx.fillStyle = g; cx.beginPath(); cx.arc(bx, by, br, 0, Math.PI * 2); cx.fill();
+    }
+  }).tex;
+
+  // Seamless tileable cellular foamy webbing / sea-lace texture (256x128)
+  const foamWebTex = makeCanvasTex(256, 128, (cx, w, h) => {
+    const pts = [];
+    for (let i = 0; i < 38; i++) {
+      pts.push({
+        x: ((i * 73 + 29) % 256),
+        y: ((i * 47 + 17) % 128),
+        rx: 12 + ((i * 17) % 24),
+        ry: 5 + ((i * 11) % 11)
+      });
+    }
+    // Soft aerated wisps connecting foam cells (wrapped horizontally & vertically for seamless tiling)
+    for (const ox of [-w, 0, w]) {
+      for (const oy of [-h, 0, h]) {
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i], px = p.x + ox, py = p.y + oy;
+          if (px < -40 || px > w + 40 || py < -30 || py > h + 30) continue;
+          cx.strokeStyle = 'rgba(255,255,255,0.34)';
+          cx.lineWidth = 1.6 + (i % 3) * 0.55;
+          cx.beginPath();
+          cx.ellipse(px, py, p.rx, p.ry, ((i % 7) - 3) * 0.08, 0, Math.PI * 2);
+          cx.stroke();
+          // Brighter foam node at intersections
+          const g = cx.createRadialGradient(px + p.rx * 0.72, py, 0, px + p.rx * 0.72, py, 7.5);
+          g.addColorStop(0, 'rgba(255,255,255,0.46)');
+          g.addColorStop(1, 'rgba(255,255,255,0)');
+          cx.fillStyle = g;
+          cx.beginPath(); cx.arc(px + p.rx * 0.72, py, 7.5, 0, Math.PI * 2); cx.fill();
+        }
+      }
+    }
+    // Delicate horizontal drift filaments
+    for (let i = 0; i < 24; i++) {
+      const y = (i * 5.5 + 3) % h;
+      const x = (i * 53) % w;
+      const len = 24 + (i % 5) * 14;
+      const g = cx.createLinearGradient(x, y, x + len, y);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(0.5, 'rgba(255,255,255,0.28)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      cx.strokeStyle = g; cx.lineWidth = 1.1;
+      cx.beginPath(); cx.moveTo(x, y); cx.quadraticCurveTo(x + len * 0.5, y + ((i % 3) - 1) * 3.5, x + len, y); cx.stroke();
+    }
+    // Soft vertical feather mask baked once at startup (zero runtime nested mask cost!)
+    cx.globalCompositeOperation = 'destination-in';
+    const vFade = cx.createLinearGradient(0, 0, 0, h);
+    vFade.addColorStop(0, 'rgba(255,255,255,0)');
+    vFade.addColorStop(0.28, 'rgba(255,255,255,0.82)');
+    vFade.addColorStop(0.74, 'rgba(255,255,255,0.95)');
+    vFade.addColorStop(1, 'rgba(255,255,255,0)');
+    cx.fillStyle = vFade;
+    cx.fillRect(0, 0, w, h);
+    cx.globalCompositeOperation = 'source-over';
+  }).tex;
+
+  // Seamless tileable animated water-surface micro-ripple sheen texture (256x256)
+  const waveRippleTex = makeCanvasTex(256, 256, (cx, w, h) => {
+    for (let i = 0; i < 64; i++) {
+      const x = (i * 61 + 13) % w;
+      const y = (i * 39 + 7) % h;
+      const rw = 16 + (i % 5) * 10, rh = 2.2 + (i % 3) * 1.4;
+      for (const ox of [-w, 0, w]) {
+        const px = x + ox;
+        if (px < -rw || px > w + rw) continue;
+        const g = cx.createRadialGradient(px, y, 0.5, px, y, rw);
+        g.addColorStop(0, 'rgba(255,255,255,0.24)');
+        g.addColorStop(0.55, 'rgba(255,255,255,0.08)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        cx.save(); cx.translate(px, y); cx.scale(1, rh / rw);
+        cx.fillStyle = g; cx.beginPath(); cx.arc(0, 0, rw, 0, Math.PI * 2); cx.fill();
+        cx.restore();
+      }
+    }
+  }).tex;
+
+  // Feathered spray-jet & mist-streak texture for crashing lip streaks & rooster-tail
+  const sprayStreakTex = makeCanvasTex(96, 32, (cx, w, h) => {
+    const g = cx.createLinearGradient(0, h / 2, w, h / 2);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(0.24, 'rgba(255,255,255,0.88)');
+    g.addColorStop(0.58, 'rgba(255,255,255,0.48)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    cx.fillStyle = g;
+    cx.beginPath();
+    cx.moveTo(4, h * 0.50);
+    cx.quadraticCurveTo(w * 0.28, h * 0.12, w * 0.96, h * 0.44);
+    cx.quadraticCurveTo(w * 0.32, h * 0.88, 4, h * 0.50);
+    cx.closePath();
+    cx.fill();
+    // Fine mist flecks along streak tail
+    for (let i = 0; i < 10; i++) {
+      const fx = w * (0.25 + i * 0.072);
+      const fy = h * 0.5 + (((i * 19) % 11) - 5) * 1.5;
+      const fr = 1.4 + (i % 3) * 0.9;
+      cx.fillStyle = `rgba(255,255,255,${0.55 - i * 0.04})`;
+      cx.beginPath(); cx.arc(fx, fy, fr, 0, Math.PI * 2); cx.fill();
+    }
+  }).tex;
+
   // Depth-sorted GPU Scene Graph Containers
   const skyLayer = new PIXI.Container();
   const coastLayer = new PIXI.Container();
@@ -1381,7 +1557,7 @@
     atmosphereLayer, diegeticLayer
   );
 
-  // Sky sprites
+  // Sky sprites (UNCHANGED)
   const skySprite = new PIXI.Sprite(skyGradRes.tex);
   skyLayer.addChild(skySprite);
 
@@ -1426,7 +1602,7 @@
   const birdsGfx = new PIXI.Graphics();
   skyLayer.addChild(birdsGfx);
 
-  // Coast silhouettes + horizon fog
+  // Coast silhouettes + horizon fog (UNCHANGED)
   const coastGfx = new PIXI.Graphics();
   const coastMaskGfx = new PIXI.Graphics();
   const lighthouseGlowSprite = new PIXI.Sprite(softGlowTex);
@@ -1439,7 +1615,7 @@
   const distantSeaGfx = new PIXI.Graphics();
   const distantSheenSprite = new PIXI.Sprite(softGlowTex);
   distantSheenSprite.anchor.set(0.5); distantSheenSprite.blendMode = 'add';
-  const distantGlintSprites = Array.from({ length: 6 }, () => {
+  const distantGlintSprites = Array.from({ length: 10 }, () => {
     const sp = new PIXI.Sprite(sparkTex);
     sp.anchor.set(0.5); sp.blendMode = 'add';
     distantSeaLayer.addChild(sp);
@@ -1448,50 +1624,114 @@
   distantSeaLayer.addChildAt(distantSeaGfx, 0);
   distantSeaLayer.addChildAt(distantSheenSprite, 1);
 
-  // Hero Wave Layer (masked GPU gradient + additive SSS + specular sheen + hydrodynamic ribbons + wake + barrel cavern)
+  // Hero Wave Layer (masked GPU gradient + crest-hugging backlit SSS + animated micro-ripples + steepness-bending tension lines + foamy webbing + face moonlight glints + wake + barrel cavern)
   const waveMaskedGroup = new PIXI.Container();
   const waveMaskGfx = new PIXI.Graphics();
   const waveGradSprite = new PIXI.Sprite(waveGradRes.tex);
   const waveSssSprite = new PIXI.Sprite(sssBandTex);
   waveSssSprite.blendMode = 'add';
+  const waveBacklitGfx = new PIXI.Graphics();
+  const waveRippleSprites = Array.from({ length: 2 }, () => {
+    const sp = new PIXI.Sprite(waveRippleTex);
+    sp.blendMode = 'add';
+    return sp;
+  });
   const waveSpecSprite = new PIXI.Sprite(softGlowTex);
   waveSpecSprite.anchor.set(0.5); waveSpecSprite.blendMode = 'add';
   const waveCavernSprite = new PIXI.Sprite(softGlowTex);
   waveCavernSprite.anchor.set(0.5);
   const waveRibbonsGfx = new PIXI.Graphics();
-  const wakeGfx = new PIXI.Graphics();
-
-  waveMaskedGroup.addChild(waveGradSprite, waveSssSprite, waveSpecSprite, waveRibbonsGfx, waveCavernSprite, wakeGfx);
-  waveMaskedGroup.mask = waveMaskGfx;
-  const waveLipGfx = new PIXI.Graphics();
-  waveLayer.addChild(waveMaskedGroup, waveMaskGfx, waveLipGfx);
-
-  // Surfer Layer (grounded contact shadow sprite + additive pump charge glow + crisp anti-aliased vector surfer & leash)
-  const surferShadowSprite = new PIXI.Sprite(softGlowTex);
-  surferShadowSprite.anchor.set(0.5);
-  const surferPumpGlowSprite = new PIXI.Sprite(softGlowTex);
-  surferPumpGlowSprite.anchor.set(0.5); surferPumpGlowSprite.blendMode = 'add';
-  const leashGfx = new PIXI.Graphics();
-  const surferGfx = new PIXI.Graphics();
-  surferLayer.addChild(leashGfx, surferShadowSprite, surferPumpGlowSprite, surferGfx);
-
-  // Whitewater & Barrel Overlay
-  const whitewaterGfx = new PIXI.Graphics();
-  whitewaterLayer.addChild(whitewaterGfx);
-  const barrelCurtainGfx = new PIXI.Graphics();
-  barrelOverlayLayer.addChild(barrelCurtainGfx);
-
-  // Foreground Ocean (Bottom 20% masked GPU gradient + swells + additive specular reflection column!)
-  const fgMaskedGroup = new PIXI.Container();
-  const fgMaskGfx = new PIXI.Graphics();
-  const fgGradSprite = new PIXI.Sprite(fgGradRes.tex);
-  const fgSwellsGfx = new PIXI.Graphics();
-  const fgGlintSprites = Array.from({ length: 26 }, () => {
+  const faceGlintSprites = Array.from({ length: 18 }, () => {
     const sp = new PIXI.Sprite(sparkTex);
     sp.anchor.set(0.5); sp.blendMode = 'add';
     return sp;
   });
-  fgMaskedGroup.addChild(fgGradSprite, fgSwellsGfx, ...fgGlintSprites);
+  // Feathered trough foamy webbing (standard batched sprites, zero nested mask!)
+  const troughWebSprites = Array.from({ length: 2 }, () => new PIXI.Sprite(foamWebTex));
+  const wakeGfx = new PIXI.Graphics();
+
+  waveMaskedGroup.addChild(
+    waveGradSprite, waveSssSprite, waveBacklitGfx, ...waveRippleSprites,
+    waveSpecSprite, waveRibbonsGfx, ...faceGlintSprites,
+    ...troughWebSprites, waveCavernSprite, wakeGfx
+  );
+  waveMaskedGroup.mask = waveMaskGfx;
+
+  const waveLipGfx = new PIXI.Graphics();
+  const crestGlintSprites = Array.from({ length: 14 }, () => {
+    const sp = new PIXI.Sprite(sparkTex);
+    sp.anchor.set(0.5); sp.blendMode = 'add';
+    return sp;
+  });
+  const lipBurstSprites = Array.from({ length: 16 }, (_, i) => {
+    const sp = new PIXI.Sprite(i % 3 === 0 ? foamPuffTex : sprayStreakTex);
+    sp.anchor.set(i % 3 === 0 ? 0.5 : 0.15, 0.5);
+    return sp;
+  });
+  waveLayer.addChild(waveMaskedGroup, waveMaskGfx, waveLipGfx, ...crestGlintSprites, ...lipBurstSprites);
+
+  // Surfer Layer (grounded contact shadow + crisp V-shaped spray rooster-tail + pump glow + UNCHANGED surfer & leash)
+  const surferShadowSprite = new PIXI.Sprite(softGlowTex);
+  surferShadowSprite.anchor.set(0.5);
+  const surferPumpGlowSprite = new PIXI.Sprite(softGlowTex);
+  surferPumpGlowSprite.anchor.set(0.5); surferPumpGlowSprite.blendMode = 'add';
+  const roosterTailGfx = new PIXI.Graphics();
+  const roosterStreakSprites = Array.from({ length: 6 }, () => {
+    const sp = new PIXI.Sprite(sprayStreakTex);
+    sp.anchor.set(0.08, 0.5);
+    sp.visible = false;
+    return sp;
+  });
+  const leashGfx = new PIXI.Graphics();
+  const surferGfx = new PIXI.Graphics();
+  surferLayer.addChild(leashGfx, surferShadowSprite, surferPumpGlowSprite, roosterTailGfx, ...roosterStreakSprites, surferGfx);
+
+  // Whitewater & Barrel Overlay (Billowing multi-layer GPU puff mass + aerated aqua wash + foamy webbing + exploding edge puffs — ZERO solid wall!)
+  const whitewaterGfx = new PIXI.Graphics();
+  const wwUnderSprites = Array.from({ length: 18 }, (_, i) => {
+    const sp = new PIXI.Sprite(foamPuffTex);
+    sp.anchor.set(0.5);
+    return { sp, u: ((i * 37) % 100) / 100, v: ((i * 61 + 13) % 100) / 100, scale: 0.75 + (i % 5) * 0.24, spin: ((i % 2 === 0 ? 1 : -1) * (0.28 + (i % 4) * 0.14)), phase: i * 1.4 };
+  });
+  const wwCoreSprites = Array.from({ length: 50 }, (_, i) => {
+    const sp = new PIXI.Sprite(foamPuffTex);
+    sp.anchor.set(0.5);
+    return {
+      sp,
+      u: ((i * 29 + 7) % 100) / 100,
+      v: ((i * 53 + 19) % 100) / 100,
+      size: 0.52 + ((i * 17) % 10) * 0.10,
+      speed: 0.42 + ((i * 11) % 9) * 0.085,
+      phase: i * 1.73,
+      spin: (i % 2 === 0 ? 1 : -1) * (0.35 + (i % 5) * 0.16)
+    };
+  });
+  const wwEdgeSprites = Array.from({ length: 18 }, (_, i) => {
+    const sp = new PIXI.Sprite(i % 4 === 0 ? sprayStreakTex : foamPuffTex);
+    sp.anchor.set(i % 4 === 0 ? 0.15 : 0.5, 0.5);
+    return { sp, v: i / 17, phase: i * 2.1, size: 0.58 + (i % 4) * 0.18, isStreak: i % 4 === 0 };
+  });
+  whitewaterLayer.addChild(
+    whitewaterGfx,
+    ...wwUnderSprites.map(d => d.sp),
+    ...wwCoreSprites.map(d => d.sp),
+    ...wwEdgeSprites.map(d => d.sp)
+  );
+  const barrelCurtainGfx = new PIXI.Graphics();
+  barrelOverlayLayer.addChild(barrelCurtainGfx);
+
+  // Foreground Ocean (Bottom 20% masked GPU gradient + choppy multi-octave swells + trailing foamy webbing + broken moonlight sparkles)
+  const fgMaskedGroup = new PIXI.Container();
+  const fgMaskGfx = new PIXI.Graphics();
+  const fgGradSprite = new PIXI.Sprite(fgGradRes.tex);
+  const fgSwellsGfx = new PIXI.Graphics();
+  const fgWebSprites = Array.from({ length: 2 }, () => new PIXI.Sprite(foamWebTex));
+  const fgGlintSprites = Array.from({ length: 34 }, () => {
+    const sp = new PIXI.Sprite(sparkTex);
+    sp.anchor.set(0.5); sp.blendMode = 'add';
+    return sp;
+  });
+  fgMaskedGroup.addChild(fgGradSprite, fgSwellsGfx, ...fgWebSprites, ...fgGlintSprites);
   fgMaskedGroup.mask = fgMaskGfx;
   fgOceanLayer.addChild(fgMaskedGroup, fgMaskGfx);
 
@@ -1622,15 +1862,20 @@
     }
   }
 
+  const appContainerEl = document.getElementById('app');
   function resize() {
-    W = window.innerWidth;
-    H = window.innerHeight;
+    const rect = appContainerEl ? appContainerEl.getBoundingClientRect() : { width: window.innerWidth, height: window.innerHeight };
+    W = Math.max(1, Math.round(rect.width || window.innerWidth));
+    H = Math.max(1, Math.round(rect.height || window.innerHeight));
     app.renderer.resize(W, H);
     vignetteSprite.width = W;
     vignetteSprite.height = H;
     coastMaskGfx.clear().rect(0, 0, W, Math.ceil(H * 0.35) + 1).fill(0xffffff);
   }
   window.addEventListener('resize', resize);
+  if (typeof ResizeObserver !== 'undefined' && appContainerEl) {
+    new ResizeObserver(() => resize()).observe(appContainerEl);
+  }
   resize();
 
   /* ============================================================================
@@ -2392,6 +2637,7 @@
 
     const crestY = getWaveCrestY(sx, time), troughY = getWaveTroughY(sx, time), faceH = Math.max(80, troughY - crestY);
     let carveIntensity = 0;
+    surfer.carveIntensity = 0;
 
     if (surfer.faceTrickCooldown > 0) surfer.faceTrickCooldown = Math.max(0, surfer.faceTrickCooldown - dt);
     if (surfer.faceTrickTimer > 0) { surfer.faceTrickTimer = Math.max(0, surfer.faceTrickTimer - dt); if (surfer.faceTrickTimer === 0) surfer.faceTrick = null; }
@@ -2541,6 +2787,7 @@
       surfer.angle = lerp(surfer.angle, desiredAngle, 1 - Math.exp(-dt * 14));
 
       carveIntensity = clamp(Math.abs(surfer.vy) / (faceH * 0.72) + Math.abs(surfer.carveInput) * 0.32 + (surfer.faceTrick ? 0.8 : 0), 0, 1.5);
+      surfer.carveIntensity = carveIntensity;
       surfer.kneeBend = lerp(surfer.kneeBend, surfer.inBarrel ? 0.96 : pumpHeld ? 0.88 : clamp(0.28 + carveIntensity * 0.50, 0.24, 0.92), dt * 10);
 
       if (wakePoints.length < WAKE_MAX) {
@@ -2622,19 +2869,38 @@
       if (wp.alpha <= 0.01 || wp.x < -30) wakePoints.splice(i, 1);
     }
 
-    // Spawn ambient lip mist & churning spray into object pools
+    // Spawn ambient lip mist plumes drifting behind the curl & exploding whitewater spray droplets
     const mistScale = gameState === 'LINEUP' ? 0.15 : 1.0;
-    if (Math.random() < (14 + 26 * wv.mist) * mistScale * dt) {
-      const mx = W * (Math.max(0, breakXFrac - 0.08) + Math.random() * 0.85);
-      spawnMist(mx, getWaveCrestY(mx, time) + 2, 10 + Math.random() * 20 * (0.7 + wv.mist * 0.4), 0.08 + Math.random() * 0.13 * clamp(wv.mist, 0.5, 1.5));
+    if (Math.random() < (20 + 30 * wv.mist) * mistScale * dt) {
+      const behindCurl = Math.random() < 0.68;
+      const mx = behindCurl
+        ? W * (Math.max(0.01, breakXFrac - 0.16) + Math.random() * 0.28)
+        : W * (breakXFrac + Math.random() * 0.55);
+      const my = getWaveCrestY(mx, time) + (behindCurl ? -2 + Math.random() * 16 : 2);
+      spawnMist(mx, my, (behindCurl ? 16 : 10) + Math.random() * 22 * (0.75 + wv.mist * 0.45), (behindCurl ? 0.14 : 0.08) + Math.random() * 0.12 * clamp(wv.mist, 0.5, 1.5));
     }
-    if (gameState !== 'LINEUP' && Math.random() < dt * 28 * wv.foamAggro) {
-      const bx = W * (breakXFrac + (Math.random() - 0.5) * 0.07);
-      spawnSpray(bx, getWaveCrestY(bx, time) + Math.random() * faceH * 0.35, -35 + Math.random() * 65, -70 - Math.random() * 65, 1, 0.85, 0.65);
+    if (gameState !== 'LINEUP') {
+      // Flying spray droplets shooting outward & upward from the exploding whitewater edge and pitching lip
+      if (Math.random() < dt * 48 * wv.foamAggro) {
+        const bx = W * (breakXFrac + 0.01 + Math.random() * 0.09);
+        const by = getWaveCrestY(bx, time) + Math.random() * faceH * 0.58;
+        spawnSpray(bx, by, 45 + Math.random() * 115, -95 - Math.random() * 95, 2, 0.72 + Math.random() * 0.5, 0.78);
+      }
+      // Fine spray mist peeling off the curling crest
+      if (Math.random() < dt * 24 * wv.foamAggro) {
+        const cx = W * (breakXFrac - 0.02 + Math.random() * 0.09);
+        spawnSpray(cx, getWaveCrestY(cx, time) + 4, -55 - Math.random() * 55, -85 - Math.random() * 75, 1, 0.65, 0.62);
+      }
+      // Continuous subtle V-rooster-tail water droplets off surfer's board tail
+      if ((gameState === 'RIDING' || gameState === 'MENU') && Math.random() < dt * (22 + surfer.speed * 26)) {
+        const tailX = curSx - cosA * 22, tailY = surfer.y + 6 - sinA * 18;
+        spawnSpray(tailX, tailY, -110 - surfer.speed * 65, -45 - Math.random() * 55 - carveIntensity * 45, 1, 0.62 + carveIntensity * 0.32, 0.76);
+      }
     }
 
     // Integrate GPU-pooled particles (zero allocations!)
     const foamHex = rgbHex(activeTheme.foamLit);
+    const mistHex = rgbHex(mixRGB(activeTheme.foamLit, activeTheme.skyHoriz, 0.22));
     for (let i = 0; i < SPRAY_POOL_SIZE; i++) {
       const p = sprayPool[i];
       if (!p.active) continue;
@@ -2643,7 +2909,7 @@
       else {
         const lr = clamp(p.life / p.maxLife, 0, 1);
         p.sp.position.set(p.x, p.y);
-        const d = p.r * (0.55 + lr * 0.55) * 2.2;
+        const d = p.r * (0.52 + lr * 0.58) * 2.2;
         p.sp.width = d; p.sp.height = d;
         p.sp.tint = foamHex; p.sp.alpha = lr * p.alpha;
       }
@@ -2651,13 +2917,13 @@
     for (let i = 0; i < MIST_POOL_SIZE; i++) {
       const m = mistPool[i];
       if (!m.active) continue;
-      m.x += m.vx * dt; m.y += m.vy * dt; m.r += dt * 11; m.life -= dt;
+      m.x += m.vx * dt; m.y += m.vy * dt; m.r += dt * 13; m.life -= dt;
       if (m.life <= 0) { m.active = false; m.sp.visible = false; }
       else {
         const lr = clamp(m.life / m.maxLife, 0, 1);
         m.sp.position.set(m.x, m.y);
-        m.sp.width = m.r * 2.2; m.sp.height = m.r * 2.2;
-        m.sp.tint = foamHex; m.sp.alpha = Math.sin(lr * Math.PI) * m.alpha * 0.82;
+        m.sp.width = m.r * 2.45; m.sp.height = m.r * 2.15;
+        m.sp.tint = mistHex; m.sp.alpha = Math.sin(lr * Math.PI) * m.alpha * 0.88;
       }
     }
     for (let i = 0; i < SPARK_POOL_SIZE; i++) {
@@ -2987,20 +3253,24 @@
     const th = activeTheme, stripH = H * 0.54 - horizonY;
     distantSeaGfx.clear().rect(0, horizonY, W, stripH).fill(rgbHex(th.horizonSea));
     const sunX = th.sunPos[0] * W, refHex = rgbHex(th.reflectColor);
-    distantSheenSprite.position.set(sunX, horizonY + 12);
-    distantSheenSprite.width = W * 0.85; distantSheenSprite.height = 56;
-    distantSheenSprite.tint = refHex; distantSheenSprite.alpha = 0.40 * th.reflectStrength;
+    distantSheenSprite.position.set(sunX, horizonY + 14);
+    distantSheenSprite.width = W * 0.82; distantSheenSprite.height = 54;
+    distantSheenSprite.tint = refHex; distantSheenSprite.alpha = 0.36 * th.reflectStrength;
 
     for (let i = 0; i < distantGlintSprites.length; i++) {
-      const sp = distantGlintSprites[i];
-      sp.position.set(sunX + Math.sin(time * 0.9 + i * 1.6) * 20, horizonY + 5 + i * 9);
-      sp.width = W * (0.48 - i * 0.04); sp.height = 2.0;
-      sp.tint = refHex; sp.alpha = (0.16 - i * 0.02) * th.reflectStrength;
+      const sp = distantGlintSprites[i], f = i / distantGlintSprites.length;
+      const shimmer = 0.45 + 0.55 * Math.sin(time * (2.4 + (i % 4) * 0.7) + i * 2.1);
+      const jitterX = Math.sin(time * 0.85 + i * 1.9) * (18 + f * 42) + ((i % 3) - 1) * (14 + f * 22);
+      sp.position.set(sunX + jitterX, horizonY + 4 + f * Math.max(24, stripH * 0.62));
+      sp.width = (24 + (1 - f) * 52) * (0.55 + shimmer * 0.55);
+      sp.height = 1.6 + (1 - f) * 0.8;
+      sp.tint = refHex;
+      sp.alpha = (0.10 + shimmer * 0.24) * th.reflectStrength * (1 - f * 0.38);
     }
   }
 
   function renderHeroWave() {
-    const th = activeTheme, wv = th.wave, steps = 46, breakX = W * breakXFrac;
+    const th = activeTheme, wv = th.wave, steps = 48, breakX = W * breakXFrac;
     const xs = new Float32Array(steps + 1), crestYs = new Float32Array(steps + 1), troughYs = new Float32Array(steps + 1);
     let minCrestY = H, maxTroughY = 0;
     for (let i = 0; i <= steps; i++) {
@@ -3016,52 +3286,155 @@
     for (let i = steps; i >= 0; i--) waveMaskGfx.lineTo(xs[i], troughYs[i] + 18);
     waveMaskGfx.closePath().fill(0xffffff);
 
-    // 2. Stretch GPU wave depth gradient + additive SSS crest glow + specular sheen
+    // 2. Base depth gradient + Crest-Hugging Backlit Translucent Glow (upper 15-20% of face!)
     const waveSpan = Math.max(40, maxTroughY - minCrestY + 18);
     waveGradSprite.position.set(0, minCrestY); waveGradSprite.width = W; waveGradSprite.height = waveSpan;
 
+    // Subtle upper ambient SSS fill
     waveSssSprite.position.set(0, minCrestY - 4);
-    waveSssSprite.width = W; waveSssSprite.height = waveSpan * 0.36;
-    waveSssSprite.tint = rgbHex(th.sss);
-    waveSssSprite.alpha = clamp(0.46 * th.sssStrength, 0.18, 0.65);
+    waveSssSprite.width = W; waveSssSprite.height = waveSpan * 0.24;
+    waveSssSprite.tint = rgbHex(mixRGB(th.sss, th.skyHoriz, 0.28));
+    waveSssSprite.alpha = clamp(0.24 * th.sssStrength, 0.12, 0.38);
 
-    waveSpecSprite.position.set(th.sunPos[0] * W, minCrestY + waveSpan * 0.28);
-    waveSpecSprite.width = W * 1.1; waveSpecSprite.height = waveSpan * 0.9;
+    // Crest-hugging multi-band backlit translucency (lets twilight purple/cyan or sunset gold shine right through the thin upper 15-20% lip!)
+    waveBacklitGfx.clear();
+    const backlitBands = [
+      { depth: 0.22, color: rgbHex(mixRGB(th.sss, th.skyHoriz, 0.42)), alpha: clamp(0.18 * th.sssStrength, 0.11, 0.28) },
+      { depth: 0.13, color: rgbHex(mixRGB(th.sss, th.skyHoriz, 0.26)), alpha: clamp(0.24 * th.sssStrength, 0.14, 0.36) },
+      { depth: 0.055, color: rgbHex(mixRGB(th.sss, th.reflectColor, 0.48)), alpha: clamp(0.32 * th.sssStrength, 0.18, 0.46) }
+    ];
+    for (let b = 0; b < backlitBands.length; b++) {
+      const band = backlitBands[b];
+      waveBacklitGfx.moveTo(xs[0], crestYs[0] - 2);
+      for (let i = 1; i <= steps; i++) waveBacklitGfx.lineTo(xs[i], crestYs[i] - 2);
+      for (let i = steps; i >= 0; i--) {
+        const fh = troughYs[i] - crestYs[i];
+        const wobble = Math.sin(xs[i] * 0.032 - time * 2.2 + b * 1.4) * 3.2;
+        waveBacklitGfx.lineTo(xs[i], crestYs[i] + fh * band.depth + wobble);
+      }
+      waveBacklitGfx.closePath().fill({ color: band.color, alpha: band.alpha });
+    }
+
+    // Animated micro-ripple water surface texture scrolling across the wave face (batched sprite pair)
+    const ripTileW = Math.max(W, 380);
+    const ripOff = (waveScroll * 0.92) % ripTileW;
+    const ripTint = rgbHex(mixRGB(th.reflectColor, th.sss, 0.45));
+    const ripAlpha = clamp(0.11 + 0.08 * th.reflectStrength, 0.09, 0.20);
+    for (let i = 0; i < 2; i++) {
+      const sp = waveRippleSprites[i];
+      sp.position.set(-ripOff + i * ripTileW, minCrestY + Math.sin(time * 0.9) * 6);
+      sp.width = ripTileW + 2; sp.height = waveSpan;
+      sp.tint = ripTint; sp.alpha = ripAlpha;
+    }
+
+    const sunX = th.sunPos[0] * W;
+    waveSpecSprite.position.set(sunX, minCrestY + waveSpan * 0.24);
+    waveSpecSprite.width = W * 0.95; waveSpecSprite.height = waveSpan * 0.78;
     waveSpecSprite.tint = rgbHex(th.reflectColor);
     waveSpecSprite.alpha = 0.22 * th.reflectStrength;
 
-    // 3. Silky Concave Hydrodynamic Ribbons & Foam Veins
+    // 3. Curved Vertical Tension Lines Bending With Local Wave Steepness + Animated Surface Ripples
     waveRibbonsGfx.clear();
-    const spacing = 54, offset = waveScroll % spacing;
     const refHex = rgbHex(th.reflectColor), deepHex = rgbHex(th.deep), foamHex = rgbHex(th.foamLit);
-    for (let baseX = -spacing * 2; baseX < W + spacing * 3; baseX += spacing) {
-      const rx = baseX - offset;
-      const idx = clamp(Math.floor((rx / W) * steps), 0, steps);
-      const cY = crestYs[idx], tY = troughYs[idx], fh = tY - cY;
-      const curvePull = 44 + wv.steepness * 34;
-      waveRibbonsGfx.moveTo(rx + 28, cY + fh * 0.06)
-        .bezierCurveTo(rx + 18, cY + fh * 0.44, rx - curvePull * 0.35, cY + fh * 0.80, rx - curvePull * 1.48, tY + 4);
-    }
-    waveRibbonsGfx.stroke({ width: 2.0, color: refHex, alpha: 0.052 * th.reflectStrength, cap: 'round' });
+    const sssHex = rgbHex(mixRGB(th.sss, th.reflectColor, 0.35));
+    const tensionSpacing = 28, tensionOffset = waveScroll % tensionSpacing;
+    const segs = 10;
 
-    for (let baseX = -spacing * 2; baseX < W + spacing * 3; baseX += spacing) {
-      const rx = baseX - offset;
+    for (let baseX = -tensionSpacing; baseX < W + tensionSpacing * 4; baseX += tensionSpacing) {
+      const rx = baseX - tensionOffset;
       const idx = clamp(Math.floor((rx / W) * steps), 0, steps);
-      const cY = crestYs[idx], tY = troughYs[idx], fh = tY - cY;
-      const curvePull = 44 + wv.steepness * 34;
-      waveRibbonsGfx.moveTo(rx + 16, cY + fh * 0.16)
-        .bezierCurveTo(rx + 4, cY + fh * 0.56, rx - curvePull * 0.52, cY + fh * 0.86, rx - curvePull * 1.62, tY + 6);
-    }
-    waveRibbonsGfx.stroke({ width: 4.0, color: deepHex, alpha: 0.062, cap: 'round' });
+      const cY = crestYs[idx], tY = troughYs[idx], fh = Math.max(40, tY - cY);
+      const localSteep = clamp((fh / Math.max(120, H * 0.36)) * wv.steepness, 0.55, 1.55);
+      // Proximity to moonlight/sunlight column boosts specular tension lines on the curving face
+      const sunProx = Math.exp(-Math.pow((rx - sunX) / (W * 0.34), 2));
+      const sweepOut = (36 + localSteep * 48) * (0.85 + 0.2 * Math.sin(baseX * 0.09));
+      const isLitStrand = (Math.round(baseX / tensionSpacing) & 1) === 0;
 
+      // Nearly vertical near lip (v^2.25 bend) then sweeping smoothly outward toward flat trough!
+      for (let s = 0; s <= segs; s++) {
+        const v = s / segs;
+        const bend = Math.pow(v, 2.25);
+        const ripple = Math.sin(v * 7.5 - time * 3.1 + baseX * 0.07) * (1.8 + v * 2.4);
+        const px = rx - bend * sweepOut + ripple;
+        const py = lerp(cY + 3, tY + 6, v);
+        if (s === 0) waveRibbonsGfx.moveTo(px, py);
+        else waveRibbonsGfx.lineTo(px, py);
+      }
+      if (isLitStrand) {
+        waveRibbonsGfx.stroke({
+          width: 1.0 + sunProx * 0.65,
+          color: sunProx > 0.35 ? refHex : sssHex,
+          alpha: (0.026 + sunProx * 0.072 * th.reflectStrength) * clamp(localSteep, 0.7, 1.3),
+          cap: 'round'
+        });
+      } else {
+        waveRibbonsGfx.stroke({
+          width: 2.4,
+          color: deepHex,
+          alpha: 0.068 * clamp(localSteep, 0.75, 1.25),
+          cap: 'round'
+        });
+      }
+    }
+
+    // Subtle animated surface cross-ripples curving across the wave wall
+    for (let row = 0; row < 6; row++) {
+      const vf = 0.18 + row * 0.13;
+      const startX = Math.max(0, breakX - 10);
+      for (let s = 0; s <= 18; s++) {
+        const u = s / 18;
+        const x = lerp(startX, W, u);
+        const idx = clamp(Math.floor((x / W) * steps), 0, steps);
+        const cY = crestYs[idx], tY = troughYs[idx];
+        const y = lerp(cY, tY, vf) + Math.sin(x * 0.045 - time * (2.6 + row * 0.35) + row * 2.1) * 2.6;
+        if (s === 0) waveRibbonsGfx.moveTo(x, y);
+        else waveRibbonsGfx.lineTo(x, y);
+      }
+      waveRibbonsGfx.stroke({ width: 1.0, color: refHex, alpha: (0.045 + (1 - vf) * 0.035) * th.reflectStrength, cap: 'round' });
+    }
+
+    // Broken shimmering moonlight/sunlight highlights curving down the steep wave face
+    for (let i = 0; i < faceGlintSprites.length; i++) {
+      const sp = faceGlintSprites[i];
+      const v = 0.08 + ((i * 37) % 82) / 100; // vertical depth on wave face
+      const colSpread = ((i % 7) - 3) * (W * 0.045) + Math.sin(time * 1.1 + i * 2.3) * 18;
+      const gx = clamp(sunX + colSpread - Math.pow(v, 2.1) * 32, breakX + 8, W - 8);
+      const cY = getWaveCrestY(gx, time), tY = getWaveTroughY(gx, time);
+      const gy = lerp(cY + 6, tY - 8, v);
+      const shimmer = 0.5 + 0.5 * Math.sin(time * (3.2 + (i % 5) * 0.75) + i * 3.1);
+      const sunFade = Math.exp(-Math.pow((gx - sunX) / (W * 0.26), 2));
+      sp.position.set(gx, gy);
+      // Tilt slightly along the curving face contour
+      sp.rotation = lerp(-0.18, 0.06, v) + Math.sin(time * 1.7 + i) * 0.06;
+      sp.width = (14 + (1 - v) * 28) * (0.45 + shimmer * 0.75);
+      sp.height = 1.6 + shimmer * 1.5;
+      sp.tint = refHex;
+      sp.alpha = (0.08 + shimmer * 0.36) * th.reflectStrength * sunFade * (1 - v * 0.35);
+    }
+
+    // Faint foamy webbing / sea-lace spreading across the trough and trailing behind the whitewater
+    const webTileW = Math.max(W, 380);
+    const webOff = (waveScroll * 1.04) % webTileW;
+    const webTint = rgbHex(mixRGB(th.foamLit, th.sss, 0.28));
+    const webAlpha = gameState === 'LINEUP' ? 0.14 : 0.34;
+    const webH = Math.max(46, waveSpan * 0.36);
+    for (let i = 0; i < 2; i++) {
+      const sp = troughWebSprites[i];
+      sp.position.set(-webOff + i * webTileW, maxTroughY - webH * 0.78 + Math.sin(time * 1.2) * 3);
+      sp.width = webTileW + 2; sp.height = webH;
+      sp.tint = webTint; sp.alpha = webAlpha;
+    }
+
+    // Subtle rising foam veins sucked up the pocket face near the break
     if (gameState !== 'LINEUP') {
-      for (let i = 0; i < 10; i++) {
-        const phase = (time * 0.36 * wv.speed + i * 0.17) % 1;
-        const vx = breakX + phase * W * 0.30;
+      for (let i = 0; i < 12; i++) {
+        const phase = (time * 0.42 * wv.speed + i * 0.13) % 1;
+        const vx = breakX + phase * W * 0.34;
         const cY = getWaveCrestY(vx, time), tY = getWaveTroughY(vx, time), fh = tY - cY;
-        waveRibbonsGfx.moveTo(vx + 36, cY + fh * 0.84)
-          .bezierCurveTo(vx + 10, cY + fh * 0.62, vx - 8, cY + fh * 0.34, vx - 18, cY + fh * 0.09)
-          .stroke({ width: 1.0 + (1 - phase) * 1.1, color: foamHex, alpha: Math.sin(phase * Math.PI) * 0.15, cap: 'round' });
+        const wobble = Math.sin(phase * 12 + i) * 5;
+        waveRibbonsGfx.moveTo(vx + 40, cY + fh * 0.90)
+          .bezierCurveTo(vx + 12 + wobble, cY + fh * 0.68, vx - 6, cY + fh * 0.38, vx - 14, cY + fh * 0.10)
+          .stroke({ width: 0.9 + (1 - phase) * 1.2, color: foamHex, alpha: Math.sin(phase * Math.PI) * 0.22, cap: 'round' });
       }
     }
 
@@ -3070,45 +3443,108 @@
     waveCavernSprite.visible = gameState !== 'LINEUP';
     if (waveCavernSprite.visible) {
       const cavernW = W * 0.16 * wv.curlThick;
-      waveCavernSprite.position.set(breakX - cavernW * 0.12, breakCrestY + breakH * 0.42);
-      waveCavernSprite.width = cavernW * 3.1; waveCavernSprite.height = breakH * 1.3;
-      waveCavernSprite.tint = rgbHex(mulRGB(th.deep, [0.32, 0.38, 0.48]));
-      waveCavernSprite.alpha = 0.85;
+      waveCavernSprite.position.set(breakX - cavernW * 0.10, breakCrestY + breakH * 0.44);
+      waveCavernSprite.width = cavernW * 3.0; waveCavernSprite.height = breakH * 1.25;
+      waveCavernSprite.tint = rgbHex(mulRGB(th.deep, [0.28, 0.35, 0.46]));
+      waveCavernSprite.alpha = 0.82;
     }
 
-    // 5. Fading Surfer Wake Trail
+    // 5. Fading Surfer Wake Trail (integrated with water foam)
     wakeGfx.clear();
     if (wakePoints.length >= 2) {
+      const wakeAquaHex = rgbHex(mixRGB(th.foamLit, th.sss, 0.42));
       for (let i = 1; i < wakePoints.length; i++) {
         const a = wakePoints[i - 1], b = wakePoints[i], al = clamp(b.alpha, 0, 1);
-        wakeGfx.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: b.width * 1.85, color: foamHex, alpha: al * 0.28, cap: 'round' });
-        wakeGfx.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: Math.max(1.2, b.width * 0.55), color: foamHex, alpha: al * 0.68, cap: 'round' });
+        wakeGfx.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: b.width * 2.1, color: wakeAquaHex, alpha: al * 0.24, cap: 'round' });
+        wakeGfx.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: Math.max(1.2, b.width * 0.58), color: foamHex, alpha: al * 0.72, cap: 'round' });
       }
     }
 
-    // 6. Crisp Open Crest Rim + Organic Pitching Barrel Lip
+    // 6. Shimmering Open Crest Rim + Organic Jagged Feathered Crashing Lip (NO geometric claw!)
     waveLipGfx.clear();
     let started = false;
     for (let i = 0; i <= steps; i++) {
-      if (xs[i] >= breakX - 6) {
+      if (xs[i] >= breakX - 4) {
         if (!started) { waveLipGfx.moveTo(xs[i], crestYs[i]); started = true; }
         else waveLipGfx.lineTo(xs[i], crestYs[i]);
       }
     }
-    waveLipGfx.stroke({ width: 2.2, color: rgbHex(mixRGB(th.sss, th.foamLit, 0.55)), alpha: 0.76, cap: 'round' });
+    waveLipGfx.stroke({ width: 2.0, color: rgbHex(mixRGB(th.sss, th.foamLit, 0.62)), alpha: 0.72, cap: 'round' });
 
-    if (gameState !== 'LINEUP') {
-      const thick = wv.curlThick, lipOut = W * 0.082 * thick, lipDrop = breakH * 0.36 * clamp(thick, 0.8, 1.32);
-      waveLipGfx.moveTo(0, getWaveCrestY(0, time) - 1)
-        .quadraticCurveTo(breakX * 0.55, breakCrestY - 2, breakX + lipOut * 0.25, breakCrestY - 4 * thick)
-        .bezierCurveTo(breakX + lipOut * 0.92, breakCrestY + lipDrop * 0.08, breakX + lipOut * 1.06, breakCrestY + lipDrop * 0.56, breakX + lipOut * 0.52, breakCrestY + lipDrop)
-        .bezierCurveTo(breakX + lipOut * 0.34, breakCrestY + lipDrop * 0.62, breakX + lipOut * 0.10, breakCrestY + lipDrop * 0.26, breakX - W * 0.04, breakCrestY + lipDrop * 0.22)
-        .lineTo(0, breakCrestY + lipDrop * 0.28).closePath()
-        .fill({ color: rgbHex(mixRGB(th.sss, th.foamLit, 0.38)), alpha: 0.90 });
+    // Broken shimmering moonlight/sunlight highlights dancing right along the top wave crest!
+    for (let i = 0; i < crestGlintSprites.length; i++) {
+      const sp = crestGlintSprites[i];
+      const u = (i + 0.5) / crestGlintSprites.length;
+      const cx = lerp(breakX + 4, W - 4, u);
+      const cy = getWaveCrestY(cx, time);
+      const cy2 = getWaveCrestY(Math.min(W, cx + 10), time);
+      const sunProx = Math.exp(-Math.pow((cx - sunX) / (W * 0.38), 2));
+      const twinkle = 0.35 + 0.65 * Math.sin(time * (3.8 + (i % 4) * 0.9) + i * 2.7);
+      sp.position.set(cx, cy + 1);
+      sp.rotation = Math.atan2(cy2 - cy, 10);
+      sp.width = (14 + sunProx * 30) * (0.45 + twinkle * 0.7);
+      sp.height = 2.0 + sunProx * 1.4;
+      sp.tint = refHex;
+      sp.alpha = (0.14 + sunProx * 0.62) * twinkle * th.reflectStrength;
+    }
 
-      waveLipGfx.moveTo(breakX - W * 0.02, breakCrestY + 1)
-        .bezierCurveTo(breakX + lipOut * 0.68, breakCrestY + lipDrop * 0.14, breakX + lipOut * 0.86, breakCrestY + lipDrop * 0.52, breakX + lipOut * 0.54, breakCrestY + lipDrop * 0.92)
-        .stroke({ width: 2.2, color: foamHex, alpha: 0.68, cap: 'round' });
+    const showCurl = gameState !== 'LINEUP';
+    for (let i = 0; i < lipBurstSprites.length; i++) lipBurstSprites[i].visible = showCurl;
+
+    if (showCurl) {
+      const thick = wv.curlThick;
+      const lipOut = W * 0.088 * thick;
+      const lipDrop = breakH * 0.33 * clamp(thick, 0.8, 1.28);
+      const hoodColor = rgbHex(mixRGB(th.sss, th.skyHoriz, 0.30));
+      const brightEdgeHex = rgbHex(mixRGB(th.foamLit, [255, 255, 255], 0.35));
+
+      // Translucent, softly feathered organic curling hood (melts smoothly under the billowing foam — zero hard edges!)
+      waveLipGfx.moveTo(-4, getWaveCrestY(0, time) - 1);
+      const hoodSegs = 14;
+      for (let i = 1; i <= hoodSegs; i++) {
+        const f = i / hoodSegs;
+        const hx = lerp(-4, breakX + lipOut * 0.62, f);
+        const baseY = lerp(getWaveCrestY(0, time) - 1, breakCrestY - 3, Math.pow(f, 0.9));
+        const pitchDown = Math.pow(Math.max(0, (f - 0.52) / 0.48), 1.85) * lipDrop * 0.54;
+        const jag = Math.sin(f * 19 - time * 6.8) * 3.6 * f + Math.cos(f * 31 - time * 9.2) * 2.0 * f;
+        waveLipGfx.lineTo(hx, baseY + pitchDown + jag);
+      }
+      // Jagged tearing front lip falling apart into spray streaks
+      for (let j = 1; j <= 8; j++) {
+        const g = j / 8;
+        const fx = breakX + lipOut * (0.62 - g * 0.28) + Math.sin(g * 14 - time * 8.4) * 6.0;
+        const fy = breakCrestY + lipDrop * (0.48 + g * 0.34) + Math.cos(g * 11 - time * 6.2) * 4.0;
+        waveLipGfx.lineTo(fx, fy);
+      }
+      // Smooth curved return tucked deep behind the whitewater puffs (no angular corner)
+      waveLipGfx.quadraticCurveTo(breakX * 0.48, breakCrestY + lipDrop * 0.66, -4, breakCrestY + lipDrop * 0.52)
+        .closePath()
+        .fill({ color: hoodColor, alpha: 0.38 });
+
+      // Jagged forward-shooting water tongues & feathered spray streaks tearing off the crashing lip
+      for (let i = 0; i < lipBurstSprites.length; i++) {
+        const sp = lipBurstSprites[i];
+        const f = i / (lipBurstSprites.length - 1);
+        const anim = (f + time * 0.85 * wv.speed) % 1;
+        const px = breakX + lipOut * (0.12 + Math.sin(anim * Math.PI * 0.82) * 0.88) + Math.sin(time * 5.2 + i * 2.1) * 5;
+        const py = breakCrestY - 2 + Math.pow(anim, 1.45) * lipDrop * 1.12 + Math.cos(time * 4.6 + i * 1.7) * 4;
+        sp.position.set(px, py);
+        if (i % 3 === 0) {
+          // Feathered aerated mist/foam puff tearing off the lip
+          const sz = (22 + (i % 4) * 10) * (0.65 + anim * 0.78) * clamp(thick, 0.8, 1.25);
+          sp.width = sz * 1.40; sp.height = sz * 0.94;
+          sp.rotation = time * (i % 2 === 0 ? 0.9 : -0.9) + i;
+          sp.tint = anim < 0.45 ? brightEdgeHex : foamHex;
+          sp.alpha = (0.42 + Math.sin(anim * Math.PI) * 0.48);
+        } else {
+          // Uneven spray streak pitching forward & downward out of the breaking lip
+          sp.rotation = lerp(0.18, 1.28, anim) + Math.sin(time * 6.5 + i * 1.9) * 0.22;
+          sp.width = (24 + (i % 5) * 11) * (0.6 + Math.sin(anim * Math.PI) * 0.75) * clamp(thick, 0.8, 1.25);
+          sp.height = 7.5 + (i % 3) * 4.5;
+          sp.tint = anim < 0.5 ? brightEdgeHex : rgbHex(mixRGB(th.foamLit, th.sss, 0.35));
+          sp.alpha = (0.42 + Math.sin(anim * Math.PI) * 0.46);
+        }
+      }
     }
   }
 
@@ -3129,14 +3565,24 @@
         .stroke({ width: 1.6 * scale, color: 0x14202a, alpha: 0.74, cap: 'round' });
     }
 
-    // 2. Grounded Contact Shadow & Pump Compression Glow under board
+    // 2. Grounded Contact Shadow directly under board (projects onto wave crest when airborne too!)
     const onWater = gameState === 'RIDING' || gameState === 'MENU' || gameState === 'PADDLING' || gameState === 'LINEUP';
-    surferShadowSprite.visible = onWater;
-    if (onWater) {
-      surferShadowSprite.position.set(sx - 2 * scale, sy + 11 * scale);
-      surferShadowSprite.rotation = rot;
-      surferShadowSprite.width = 56 * scale; surferShadowSprite.height = 14 * scale;
-      surferShadowSprite.tint = 0x03101a; surferShadowSprite.alpha = 0.52;
+    const airHeight = gameState === 'AIRBORNE' ? Math.max(0, getWaveCrestY(sx, time) - sy) : 0;
+    surferShadowSprite.visible = onWater || (gameState === 'AIRBORNE' && airHeight < 130);
+    if (surferShadowSprite.visible) {
+      if (onWater) {
+        surferShadowSprite.position.set(sx - 1 * scale, sy + 9.5 * scale);
+        surferShadowSprite.rotation = rot;
+        surferShadowSprite.width = 58 * scale; surferShadowSprite.height = 13 * scale;
+        surferShadowSprite.tint = 0x020b14; surferShadowSprite.alpha = 0.64;
+      } else {
+        const f = clamp(1 - airHeight / 130, 0, 1);
+        surferShadowSprite.position.set(sx, getWaveCrestY(sx, time) + 8);
+        surferShadowSprite.rotation = 0;
+        surferShadowSprite.width = (56 + (1 - f) * 28) * scale;
+        surferShadowSprite.height = (12 + (1 - f) * 8) * scale;
+        surferShadowSprite.tint = 0x020b14; surferShadowSprite.alpha = 0.36 * f;
+      }
     }
 
     const showPump = gameState === 'RIDING' && surfer.pumpCharge > 0.24 && !surfer.inBarrel;
@@ -3146,6 +3592,59 @@
       surferPumpGlowSprite.rotation = rot;
       surferPumpGlowSprite.width = 62 * scale; surferPumpGlowSprite.height = 22 * scale;
       surferPumpGlowSprite.tint = 0x7cf6e4; surferPumpGlowSprite.alpha = clamp((surfer.pumpCharge - 0.24) * 0.85, 0, 0.72);
+    }
+
+    // 2b. Crisp Organic V-Shaped Spray Rooster-Tail kicking up off the board's tail!
+    roosterTailGfx.clear();
+    const showRooster = (gameState === 'RIDING' || gameState === 'MENU') && surfer.speed > 0.52;
+    for (let i = 0; i < roosterStreakSprites.length; i++) roosterStreakSprites[i].visible = showRooster;
+    if (showRooster) {
+      const cosR = Math.cos(rot), sinR = Math.sin(rot);
+      const tailX = sx - cosR * 22 * scale - sinR * 4 * scale;
+      const tailY = sy - sinR * 22 * scale + cosR * 4 * scale;
+      const cInt = surfer.carveIntensity || 0;
+      const power = clamp((surfer.speed - 0.45) * 0.78 + cInt * 0.55 + (surfer.pumpBoostTimer > 0 ? 0.35 : 0), 0.35, 1.55);
+      const brightWhite = rgbHex(mixRGB(th.foamLit, [255, 255, 255], 0.48));
+      const aquaMist = rgbHex(mixRGB(th.foamLit, th.sss, 0.40));
+
+      const fanLen = (22 + power * 20) * scale;
+      const upperAng = rot + Math.PI + 0.32 + cInt * 0.14;
+      const lowerAng = rot + Math.PI - 0.20 - cInt * 0.08;
+      const flutter = Math.sin(time * 22) * 2.8;
+
+      // Delicate curved liquid spray wisps forming the crisp V-silhouette (no geometric triangle!)
+      roosterTailGfx.moveTo(tailX, tailY)
+        .quadraticCurveTo(
+          tailX + Math.cos(upperAng - 0.16) * fanLen * 0.55,
+          tailY + Math.sin(upperAng - 0.16) * fanLen * 0.55 - 4,
+          tailX + Math.cos(upperAng) * fanLen * 0.96,
+          tailY + Math.sin(upperAng) * fanLen * 0.96 + flutter * 0.5
+        )
+        .stroke({ width: (1.1 + power * 0.55) * scale, color: brightWhite, alpha: clamp(0.46 * power, 0.28, 0.68), cap: 'round' });
+
+      roosterTailGfx.moveTo(tailX, tailY)
+        .quadraticCurveTo(
+          tailX + Math.cos(lowerAng + 0.12) * fanLen * 0.50,
+          tailY + Math.sin(lowerAng + 0.12) * fanLen * 0.50 + 2,
+          tailX + Math.cos(lowerAng) * fanLen * 0.80,
+          tailY + Math.sin(lowerAng) * fanLen * 0.80 - flutter * 0.4
+        )
+        .stroke({ width: (0.95 + power * 0.45) * scale, color: aquaMist, alpha: clamp(0.36 * power, 0.22, 0.56), cap: 'round' });
+
+      // Feathered liquid spray streak sprites radiating in a crisp V-fan off the tail
+      for (let i = 0; i < roosterStreakSprites.length; i++) {
+        const sp = roosterStreakSprites[i];
+        const t = i / (roosterStreakSprites.length - 1);
+        const wingAng = lerp(lowerAng, upperAng, t) + Math.sin(time * 16 + i * 1.8) * 0.08;
+        const pulse = 0.70 + 0.30 * Math.sin(time * 19 + i * 2.4);
+        const isOuterV = (i === 0 || i === roosterStreakSprites.length - 1);
+        sp.position.set(tailX, tailY);
+        sp.rotation = wingAng;
+        sp.width = (24 + power * 28 * (isOuterV ? 1.12 : 0.72)) * pulse * scale;
+        sp.height = (isOuterV ? 7.5 : 10.5) * (0.75 + power * 0.35) * scale;
+        sp.tint = isOuterV ? brightWhite : aquaMist;
+        sp.alpha = clamp((isOuterV ? 0.68 : 0.38) * power * pulse, 0.22, 0.86);
+      }
     }
 
     // 3. Sculpted Anti-Aliased Surfer & Board Vector Graphics
@@ -3255,74 +3754,141 @@
   function renderWhitewaterAndBarrel() {
     whitewaterGfx.clear();
     barrelCurtainGfx.clear();
-    if (gameState === 'LINEUP') return;
+    const showWW = gameState !== 'LINEUP';
+    for (let i = 0; i < wwUnderSprites.length; i++) wwUnderSprites[i].sp.visible = showWW;
+    for (let i = 0; i < wwCoreSprites.length; i++) wwCoreSprites[i].sp.visible = showWW;
+    for (let i = 0; i < wwEdgeSprites.length; i++) wwEdgeSprites[i].sp.visible = showWW;
+    if (!showWW) return;
 
     const th = activeTheme, wv = th.wave, breakX = W * breakXFrac;
-    const breakCrestY = getWaveCrestY(breakX, time), breakTroughY = getWaveTroughY(breakX, time), breakH = breakTroughY - breakCrestY;
-    const wallRight = breakX + W * 0.048 * wv.curlThick;
-    const foamLitHex = rgbHex(th.foamLit), foamMidHex = rgbHex(mixRGB(th.foamLit, th.foamShadow, 0.42)), foamShHex = rgbHex(th.foamShadow);
+    const breakCrestY = getWaveCrestY(breakX, time), breakTroughY = getWaveTroughY(breakX, time), breakH = Math.max(60, breakTroughY - breakCrestY);
+    const wallRight = breakX + W * 0.055 * wv.curlThick;
 
-    const drawScallopMass = (insetX, insetY, phaseShift, ampScale, colorHex, alpha) => {
-      whitewaterGfx.moveTo(-24, breakTroughY + 14).lineTo(-24, breakCrestY + breakH * 0.16 + insetY);
-      const segs = 18;
-      for (let i = 0; i <= segs; i++) {
-        const f = i / segs, px = lerp(-16, wallRight + insetX, f);
-        const crestSlope = lerp(breakCrestY + breakH * 0.18, breakCrestY + breakH * 0.44, Math.pow(f, 1.35));
-        const scallop = (Math.abs(Math.sin(f * Math.PI * 5.5 - time * 3.8 + phaseShift)) * -10 + Math.sin(f * 13 - time * 5.2 + phaseShift) * 3.5) * ampScale;
-        whitewaterGfx.lineTo(px, crestSlope + insetY + scallop);
-      }
-      for (let j = 1; j <= 8; j++) {
-        const g = j / 8;
-        const fx = wallRight + insetX + Math.sin(g * Math.PI) * 16 + g * 28 + Math.sin(g * 9 - time * 6.0 + phaseShift) * 4.5 * ampScale;
-        whitewaterGfx.lineTo(fx, lerp(breakCrestY + breakH * 0.44 + insetY, breakTroughY + 6, g));
-      }
-      whitewaterGfx.lineTo(-24, breakTroughY + 14).closePath().fill({ color: colorHex, alpha });
+    const brightWhiteHex = rgbHex(mixRGB(th.foamLit, [255, 255, 255], 0.42));
+    const foamLitHex = rgbHex(th.foamLit);
+    const aeratedTealHex = rgbHex(mixRGB(th.sss, th.upper, 0.52));
+    const aeratedPaleHex = rgbHex(mixRGB(th.foamLit, th.sss, 0.45));
+    const foamDepthHex = rgbHex(mixRGB(th.foamShadow, th.mid, 0.44));
+
+    // Helper: organic churning front profile of the breaking whitewater mass
+    const getFrontX = (v) => {
+      const belly = Math.sin(v * Math.PI) * 18 + Math.pow(v, 1.35) * 32;
+      const chaos = Math.sin(v * 9.5 - time * 5.2) * 8 + Math.cos(v * 15 - time * 3.7) * 4.5;
+      return wallRight + belly + chaos;
     };
 
-    drawScallopMass(6, 4, 0, 1.0, foamMidHex, 0.94);
-    drawScallopMass(-4, -2, 1.4, 0.85, foamLitHex, 0.90);
-
-    for (let i = 0; i < foamPuffs.length; i++) {
-      const fp = foamPuffs[i], anim = (fp.u + time * 0.22 * fp.speed) % 1;
-      const px = lerp(-12, wallRight + 16, anim);
-      const topB = lerp(breakCrestY + breakH * 0.22, breakCrestY + breakH * 0.48, anim);
-      const py = lerp(topB, breakTroughY - 4, fp.v) + Math.sin(time * 5.0 + fp.phase) * 3.5;
-      const rw = (7 + fp.size * 11) * (1 - anim * 0.25), rh = 3.2 + fp.size * 4.8;
-      whitewaterGfx.ellipse(px, py, rw, rh).fill({ color: foamLitHex, alpha: 0.56 * (1 - anim * 0.35) });
-      const arcR = rw * 0.65, a0 = 0.15, a1 = Math.PI * 0.85;
-      whitewaterGfx.moveTo(px - 1 + Math.cos(a0) * arcR, py + 1.5 + Math.sin(a0) * arcR)
-        .arc(px - 1, py + 1.5, arcR, a0, a1)
-        .stroke({ width: 1.4, color: foamShHex, alpha: 0.34 * (1 - anim * 0.3), cap: 'round' });
+    // 1. Aerated pale aqua/teal under-wash puffs where churning foam mixes back into dark water below & ahead
+    for (let i = 0; i < wwUnderSprites.length; i++) {
+      const d = wwUnderSprites[i];
+      const anim = (d.u + time * 0.16 * wv.speed) % 1;
+      const v = 0.25 + d.v * 0.78;
+      const frontX = getFrontX(clamp(v, 0, 1));
+      const px = lerp(-14, frontX + 26 + v * 28, anim);
+      const topY = lerp(breakCrestY + breakH * 0.22, breakCrestY + breakH * 0.48, anim);
+      const py = lerp(topY, breakTroughY + 14, clamp(v, 0, 1)) + Math.sin(time * 3.2 + d.phase) * 5;
+      const sz = (52 + d.scale * 42) * (0.78 + v * 0.45);
+      d.sp.position.set(px, py);
+      d.sp.width = sz * 1.38;
+      d.sp.height = sz * 0.88;
+      d.sp.rotation = time * d.spin + d.phase;
+      d.sp.tint = v > 0.72 || anim > 0.72 ? aeratedTealHex : aeratedPaleHex;
+      d.sp.alpha = (0.36 + (1 - Math.abs(anim - 0.55)) * 0.34) * (1 - Math.max(0, anim - 0.8) * 1.8);
     }
 
-    // Lacy wash apron
-    const apronW = wallRight + W * 0.30;
-    whitewaterGfx.moveTo(-10, breakTroughY + 18);
-    for (let x = -10; x <= apronW; x += 12) {
-      const f = clamp(x / apronW, 0, 1), ty = getWaveTroughY(x, time);
-      const lace = (Math.sin(x * 0.08 - time * 5.2) * 3.5 + Math.cos(x * 0.19 - time * 3.4) * 2.0) * (1 - f * 0.5);
-      whitewaterGfx.lineTo(x, ty - 7 * (1 - f) + lace);
-    }
-    whitewaterGfx.lineTo(apronW, breakTroughY + 18).closePath().fill({ color: foamLitHex, alpha: 0.52 });
+    // 2. Chaotic, billowing churning core foam puffs (feathered soft edges, tumbling motion, depth-to-bright shading)
+    for (let i = 0; i < wwCoreSprites.length; i++) {
+      const d = wwCoreSprites[i];
+      const anim = (d.u + time * 0.24 * d.speed * wv.speed) % 1;
+      const v = d.v;
+      const frontX = getFrontX(v);
+      const px = lerp(-24, frontX + 4, anim) + Math.sin(time * 4.1 + d.phase) * 5;
+      const upperSlope = lerp(breakCrestY + breakH * 0.14, breakCrestY + breakH * 0.44, Math.pow(anim, 1.25));
+      const py = lerp(upperSlope, breakTroughY + 2, v) + Math.cos(time * 4.4 + d.phase) * 4.5;
+      const sz = (34 + d.size * 44) * (0.76 + (1 - anim * 0.18) * 0.34) * (0.82 + v * 0.35);
 
-    // Translucent Barrel Water Curtain arching IN FRONT of the surfer when tucked inside!
+      d.sp.position.set(px, py);
+      d.sp.width = sz * (1.16 + Math.sin(d.phase) * 0.16);
+      d.sp.height = sz * (0.86 + Math.cos(d.phase) * 0.14);
+      d.sp.rotation = time * d.spin + d.phase;
+
+      // Brightest white near upper/outer exploding edge; pale aerated aqua/teal as it mixes into dark water below
+      const isOuterBright = anim > 0.62 || v < 0.26;
+      const isBottomMix = v > 0.78;
+      if (isBottomMix) {
+        d.sp.tint = anim > 0.68 ? aeratedPaleHex : aeratedTealHex;
+        d.sp.alpha = 0.50 + (1 - v) * 0.6;
+      } else if (isOuterBright) {
+        d.sp.tint = (anim > 0.78 && v < 0.62) ? brightWhiteHex : foamLitHex;
+        d.sp.alpha = 0.66 + (1 - v * 0.25) * 0.26;
+      } else {
+        d.sp.tint = (i % 3 === 0) ? foamDepthHex : foamLitHex;
+        d.sp.alpha = 0.62 + (i % 4) * 0.08;
+      }
+    }
+
+    // 3. Exploding outer-edge foam bursts & outward-shooting spray jets along the front rim
+    for (let i = 0; i < wwEdgeSprites.length; i++) {
+      const d = wwEdgeSprites[i];
+      const v = clamp(d.v + Math.sin(time * 2.4 + d.phase) * 0.04, 0.04, 0.96);
+      const frontX = getFrontX(v);
+      const edgeY = lerp(breakCrestY + breakH * 0.28, breakTroughY - 2, v);
+      const pulse = 0.68 + 0.32 * Math.sin(time * (5.2 + (i % 4) * 1.1) + d.phase);
+      d.sp.position.set(frontX + (d.isStreak ? 2 : 0) + Math.sin(time * 5.8 + d.phase) * 5, edgeY);
+      if (d.isStreak) {
+        d.sp.rotation = lerp(-0.48, 0.28, v) + Math.sin(time * 6.5 + d.phase) * 0.16;
+        d.sp.width = (26 + d.size * 24) * pulse;
+        d.sp.height = 8 + d.size * 6;
+        d.sp.tint = brightWhiteHex;
+        d.sp.alpha = 0.52 * pulse;
+      } else {
+        const sz = (24 + d.size * 28) * (0.78 + pulse * 0.36);
+        d.sp.width = sz * 1.15;
+        d.sp.height = sz * 0.92;
+        d.sp.rotation = time * ((i % 2 === 0 ? 1 : -1) * 0.7) + d.phase;
+        d.sp.tint = v > 0.80 ? aeratedPaleHex : brightWhiteHex;
+        d.sp.alpha = (0.68 + pulse * 0.26) * (v > 0.85 ? 0.72 : 1.0);
+      }
+    }
+
+    // 4. Delicate aerated foam tendrils lacing out across the trough (NO solid wall block!)
+    const apronW = wallRight + W * 0.36;
+    for (let strand = 0; strand < 3; strand++) {
+      const yOff = strand * 4.5 - 3;
+      const startX = Math.max(-8, wallRight - 28 + strand * 12);
+      for (let s = 0; s <= 22; s++) {
+        const f = s / 22, x = lerp(startX, apronW - strand * 22, f);
+        const ty = getWaveTroughY(x, time);
+        const lace = Math.sin(x * 0.065 - time * (4.6 + strand * 0.6) + strand * 2.1) * (3.2 * (1 - f * 0.45));
+        const y = ty + yOff + lace;
+        if (s === 0) whitewaterGfx.moveTo(x, y);
+        else whitewaterGfx.lineTo(x, y);
+      }
+      whitewaterGfx.stroke({
+        width: 2.2 - strand * 0.5,
+        color: strand === 0 ? foamLitHex : aeratedPaleHex,
+        alpha: 0.34 - strand * 0.08,
+        cap: 'round'
+      });
+    }
+
+    // 5. Translucent Barrel Water Curtain arching IN FRONT of the surfer when tucked inside!
     if (surfer.inBarrel && gameState === 'RIDING') {
       const sx = W * surfer.xFrac, sy = surfer.y;
       const cY = getWaveCrestY(sx, time), tY = getWaveTroughY(sx, time), fh = tY - cY;
       barrelCurtainGfx.moveTo(breakX - 10, cY)
         .bezierCurveTo(sx + 28, cY + fh * 0.04, sx + 48, sy - 6, sx + 28, tY + 4)
         .lineTo(breakX - 10, tY + 4).closePath()
-        .fill({ color: rgbHex(mixRGB(th.sss, th.upper, 0.35)), alpha: 0.44 });
-      for (let i = 0; i < 4; i++) {
-        const off = (time * 3.4 + i * 0.25) % 1, rx = lerp(sx - 6, sx + 32, off);
-        barrelCurtainGfx.moveTo(rx - 8, cY + fh * 0.08).quadraticCurveTo(rx + 12, sy, rx - 4, tY - 4);
+        .fill({ color: rgbHex(mixRGB(th.sss, th.upper, 0.35)), alpha: 0.42 });
+      for (let i = 0; i < 5; i++) {
+        const off = (time * 3.4 + i * 0.2) % 1, rx = lerp(sx - 6, sx + 34, off);
+        barrelCurtainGfx.moveTo(rx - 8, cY + fh * 0.08).quadraticCurveTo(rx + 14, sy, rx - 4, tY - 4);
       }
-      barrelCurtainGfx.stroke({ width: 1.7, color: foamLitHex, alpha: 0.38, cap: 'round' });
+      barrelCurtainGfx.stroke({ width: 1.5, color: foamLitHex, alpha: 0.36, cap: 'round' });
     }
   }
 
   function renderForegroundOcean() {
-    const th = activeTheme, tBase = getTroughBaseY(), steps = 36;
+    const th = activeTheme, tBase = getTroughBaseY(), steps = 40;
     fgMaskGfx.clear();
     for (let i = 0; i <= steps; i++) {
       const x = (i / steps) * W, y = getWaveTroughY(x, time) + 2;
@@ -3333,39 +3899,73 @@
     fgGradSprite.position.set(0, tBase - 8);
     fgGradSprite.width = W; fgGradSprite.height = H - tBase + 16;
 
+    // Choppy multi-octave foreground swells
+    const swellY = (layer, x) => {
+      const frac = (layer + 0.55) / 4.2, ly = lerp(tBase + 10, H - 6, frac);
+      const amp = 2.8 + layer * 1.45, freq = 0.016 - layer * 0.0018, spd = (1.65 + layer * 0.46) * th.wave.speed;
+      return ly
+        + Math.sin(x * freq - time * spd + layer * 2.1) * amp
+        + Math.cos(x * freq * 2.35 - time * spd * 1.38 + layer) * (amp * 0.44)
+        + Math.sin(x * freq * 4.8 + time * spd * 0.92 + layer * 3.1) * (amp * 0.22);
+    };
+
     fgSwellsGfx.clear();
     const botHex = rgbHex(th.fgBot), refHex = rgbHex(th.reflectColor);
-    for (let layer = 0; layer < 4; layer++) {
-      const frac = (layer + 0.6) / 4.2, ly = lerp(tBase + 10, H - 6, frac);
-      const amp = 2.6 + layer * 1.4, freq = 0.015 - layer * 0.002, spd = (1.6 + layer * 0.45) * th.wave.speed;
-      fgSwellsGfx.moveTo(0, H + 4);
-      for (let i = 0; i <= 28; i++) {
-        const x = (i / 28) * W;
-        const y = ly + Math.sin(x * freq - time * spd + layer * 2.1) * amp + Math.cos(x * freq * 2.1 - time * spd * 1.3) * (amp * 0.4);
-        fgSwellsGfx.lineTo(x, y);
-      }
-      fgSwellsGfx.lineTo(W, H + 4).closePath().fill({ color: botHex, alpha: 0.22 + layer * 0.07 });
+    const sunX = th.sunPos[0] * W;
 
-      for (let i = 0; i <= 28; i++) {
-        const x = (i / 28) * W;
-        const y = ly + Math.sin(x * freq - time * spd + layer * 2.1) * amp + Math.cos(x * freq * 2.1 - time * spd * 1.3) * (amp * 0.4);
-        if (i === 0) fgSwellsGfx.moveTo(x, y); else fgSwellsGfx.lineTo(x, y);
+    for (let layer = 0; layer < 4; layer++) {
+      fgSwellsGfx.moveTo(0, H + 4);
+      for (let i = 0; i <= 34; i++) {
+        const x = (i / 34) * W;
+        fgSwellsGfx.lineTo(x, swellY(layer, x));
       }
-      fgSwellsGfx.stroke({ width: 1.25, color: refHex, alpha: 0.14 * th.reflectStrength });
+      fgSwellsGfx.lineTo(W, H + 4).closePath().fill({ color: botHex, alpha: 0.24 + layer * 0.075 });
+
+      // Broken crest-edge moonlight rim segments across the choppy swell ridges
+      for (let seg = 0; seg < 6; seg++) {
+        const segStart = ((seg * 0.175 + ((layer * 0.07 + time * 0.03) % 0.15)) % 0.92) * W;
+        const segLen = W * (0.09 + (seg % 3) * 0.035);
+        const midX = segStart + segLen * 0.5;
+        const sunBoost = 0.28 + 0.72 * Math.exp(-Math.pow((midX - sunX) / (W * 0.36), 2));
+        for (let k = 0; k <= 6; k++) {
+          const x = clamp(segStart + (k / 6) * segLen, 0, W);
+          const y = swellY(layer, x);
+          if (k === 0) fgSwellsGfx.moveTo(x, y);
+          else fgSwellsGfx.lineTo(x, y);
+        }
+        fgSwellsGfx.stroke({ width: 1.15 + layer * 0.18, color: refHex, alpha: (0.10 + sunBoost * 0.22) * th.reflectStrength, cap: 'round' });
+      }
     }
 
-    // GPU Additive Shimmering Sun/Moon Specular Reflection Column
-    const sunX = th.sunPos[0] * W;
+    // Trailing faint foamy webbing spreading across the upper foreground ocean from the whitewater zone
+    const fgWebW = Math.max(W, 380);
+    const fgWebOff = (waveScroll * 0.88) % fgWebW;
+    const fgWebTint = rgbHex(mixRGB(th.foamLit, th.sss, 0.35));
+    const fgWebAlpha = gameState === 'LINEUP' ? 0.08 : 0.22;
+    const fgWebH = Math.max(42, (H - tBase) * 0.56);
+    for (let i = 0; i < 2; i++) {
+      const sp = fgWebSprites[i];
+      sp.position.set(-fgWebOff + i * fgWebW, tBase - 6 + Math.sin(time * 1.4) * 3);
+      sp.width = fgWebW + 2; sp.height = fgWebH;
+      sp.tint = fgWebTint; sp.alpha = fgWebAlpha;
+    }
+
+    // Broken, shimmering moonlight/sunlight sparkles dancing directly on the choppy swell crests!
     for (let i = 0; i < fgGlintSprites.length; i++) {
       const sp = fgGlintSprites[i], f = i / fgGlintSprites.length;
-      const gy = lerp(tBase + 8, H - 8, f);
-      const shimmer = 0.5 + 0.5 * Math.sin(time * (2.6 + (i % 5) * 0.7) + i * 2.3);
-      const spreadX = Math.sin(time * 1.2 + i * 1.7) * (16 + f * 38);
-      sp.position.set(sunX + spreadX, gy);
-      sp.width = (36 + f * 116) * (0.45 + shimmer * 0.7);
-      sp.height = 2.0 + f * 2.6;
+      const layer = i % 4;
+      const spreadX = Math.sin(time * 1.1 + i * 2.13) * (22 + f * 64) + (((i * 29) % 11) - 5) * (7 + f * 9);
+      const gx = clamp(sunX + spreadX, 6, W - 6);
+      const gy = swellY(layer, gx) + ((i % 3) - 1) * 3.5;
+      const slope = swellY(layer, Math.min(W, gx + 8)) - gy;
+      const sunProx = Math.exp(-Math.pow((gx - sunX) / (W * (0.20 + f * 0.18)), 2));
+      const shimmer = 0.35 + 0.65 * Math.sin(time * (3.2 + (i % 5) * 0.85) + i * 2.7);
+      sp.position.set(gx, gy);
+      sp.rotation = Math.atan2(slope, 8) * 0.65;
+      sp.width = (14 + f * 44 + (i % 3) * 14) * (0.42 + shimmer * 0.72);
+      sp.height = 1.6 + f * 1.8 + shimmer * 0.9;
       sp.tint = refHex;
-      sp.alpha = (0.18 + shimmer * 0.42) * th.reflectStrength * (1 - f * 0.30);
+      sp.alpha = (0.14 + shimmer * 0.56) * th.reflectStrength * (0.28 + sunProx * 0.78);
     }
 
     // Atmospheric mist veil
@@ -3491,6 +4091,10 @@
   const playBtnEl = document.getElementById('playBtn');
   const hudSpotBtnEl = document.getElementById('hudSpotBtn');
   const hudMenuBtnEl = document.getElementById('hudMenuBtn');
+  const hudFsBtnEl = document.getElementById('hudFsBtn');
+  const menuFsBtnEl = document.getElementById('menuFsBtn');
+  const hudOrientBtnEl = document.getElementById('hudOrientBtn');
+  const menuOrientBtnEl = document.getElementById('menuOrientBtn');
   const hudMuteBtnEl = document.getElementById('hudMuteBtn');
   const menuMuteBtnEl = document.getElementById('menuMuteBtn');
   const hudSpotDotEl = document.getElementById('hudSpotDot');
@@ -3522,6 +4126,79 @@
   function toggleMute() { audio.unlock(); audio.setMuted(!audio.muted); syncMuteIcons(); audio.playUIClick(); }
   hudMuteBtnEl.addEventListener('click', toggleMute);
   menuMuteBtnEl.addEventListener('click', toggleMute);
+
+  // Full-Screen & Vertical 9:16 Orientation Mode
+  let verticalMode = false;
+  function isFullscreenNow() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function syncFullscreenIcons() {
+    const active = isFullscreenNow();
+    const svgHTML = active
+      ? '<polyline points="4 14 10 14 10 20"></polyline><polyline points="20 10 14 10 14 4"></polyline><line x1="14" y1="10" x2="21" y2="3"></line><line x1="3" y1="21" x2="10" y2="14"></line>'
+      : '<polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line>';
+    document.getElementById('fsIcon').innerHTML = svgHTML;
+    document.getElementById('menuFsIcon').innerHTML = svgHTML;
+    hudFsBtnEl.classList.toggle('active-toggle', active);
+    menuFsBtnEl.classList.toggle('active-toggle', active);
+    hudFsBtnEl.title = active ? 'Exit Full Screen' : 'Full Screen';
+    menuFsBtnEl.title = active ? 'Exit Full Screen' : 'Full Screen';
+  }
+  async function toggleFullscreen() {
+    audio.unlock(); audio.playUIClick();
+    try {
+      if (!isFullscreenNow()) {
+        const el = document.documentElement;
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        if (verticalMode && screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('portrait').catch(() => {});
+        }
+      } else {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    } catch (_) {}
+    syncFullscreenIcons();
+    setTimeout(resize, 80);
+  }
+  hudFsBtnEl.addEventListener('click', toggleFullscreen);
+  menuFsBtnEl.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', () => { syncFullscreenIcons(); setTimeout(resize, 60); });
+  document.addEventListener('webkitfullscreenchange', () => { syncFullscreenIcons(); setTimeout(resize, 60); });
+
+  function syncVerticalIcons() {
+    const svgHTML = verticalMode
+      ? '<rect x="7" y="2.5" width="10" height="19" rx="2.2"></rect><line x1="11" y1="18.2" x2="13" y2="18.2"></line>'
+      : '<rect x="3" y="5" width="18" height="14" rx="2.2"></rect><line x1="8" y1="5" x2="8" y2="19"></line><line x1="16" y1="5" x2="16" y2="19"></line>';
+    document.getElementById('orientIcon').innerHTML = svgHTML;
+    document.getElementById('menuOrientIcon').innerHTML = svgHTML;
+    hudOrientBtnEl.classList.toggle('active-toggle', verticalMode);
+    menuOrientBtnEl.classList.toggle('active-toggle', verticalMode);
+    const lbl = verticalMode ? 'Vertical 9:16 Active (Tap for Full Width)' : 'Switch to Vertical 9:16 Mode';
+    hudOrientBtnEl.title = lbl;
+    menuOrientBtnEl.title = lbl;
+  }
+  function toggleVerticalMode() {
+    audio.unlock(); audio.playUIClick();
+    verticalMode = !verticalMode;
+    if (appContainerEl) appContainerEl.classList.toggle('vertical-mode', verticalMode);
+    syncVerticalIcons();
+    try {
+      if (verticalMode && screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('portrait').catch(() => {});
+      } else if (!verticalMode && screen.orientation && screen.orientation.unlock) {
+        screen.orientation.unlock();
+      }
+    } catch (_) {}
+    resize();
+    setTimeout(resize, 240);
+    if (gameState !== 'MENU') showPrompt(verticalMode ? 'Vertical 9:16 Mode' : 'Full-Width Mode', 1.6);
+  }
+  hudOrientBtnEl.addEventListener('click', toggleVerticalMode);
+  menuOrientBtnEl.addEventListener('click', toggleVerticalMode);
+  syncFullscreenIcons();
+  syncVerticalIcons();
 
   function selectSpot(idx, scrollIntoView = false) {
     selectedSpotIdx = clamp(idx, 0, SPOTS.length - 1);
